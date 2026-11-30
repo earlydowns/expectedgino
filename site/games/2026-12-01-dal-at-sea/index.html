@@ -72,8 +72,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <details open><summary>Categories and what they measure</summary><ul>
 <li><b>Shot volume</b> – 5v5 shot attempts (Corsi) for vs against per 60, score-and-venue adjusted.</li>
 <li><b>Chance quality</b> – 5v5 expected goals (xG) for vs against per 60, score-and-venue adjusted.</li>
-<li><b>High danger</b> – 5v5 xG from shots with at least a 20% scoring probability.</li>
-<li><b>Rebounds</b> – 5v5 xG from shots within 3 seconds of a saved shot by the same team.</li>
+<li><b>High danger</b> – 5v5 xG from shots with at least a 20% scoring probability, score-and-venue adjusted.</li>
+<li><b>Rebounds</b> – 5v5 xG from shots within 3 seconds of a saved shot by the same team, score-and-venue adjusted.</li>
 <li><b>PP vs PK</b> – 5-on-4 xG for per 60 against the opponent's 4-on-5 xG against per 60.</li>
 <li><b>Finishing vs goalie</b> – the attack's goals minus xG per 60 (all situations) against the chosen goalie's goals saved above expected (GSAx) per 60.</li>
 <li><b>Penalties</b> – minor and major penalties drawn per 60 vs the opponent's penalties taken per 60 (fewer taken = higher percentile).</li>
@@ -83,6 +83,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <li>Tested on the held-out 2025-26 season: AUC 0.748 and well calibrated across most of the range. Season totals land within 0–5% of actual goals.</li>
 <li>Score-and-venue adjustment reweights each event by the home team's share in that score state, so teams protecting leads aren't penalized for sitting back.</li>
 <li><b>Backtest (2022-26, 128 team-seasons):</b> after 25 games, adjusted xG share predicts the rest of the season's goal share at r = 0.67, against 0.59 for actual goal share over the same games.</li>
+<li><b>Why adjust instead of filtering to close games:</b> a close-game filter (tied, or within one in the first two periods) keeps only 61% of 5v5 events. In the same backtest, score-adjusted metrics matched or beat the close-game versions in 10 of 12 comparisons (for example shot volume r = 0.60 adjusted vs 0.58 close-only, rebounds 0.42 vs 0.38).</li>
+<li><b>Read high danger as style, not strength:</b> on its own it predicts future goal share only weakly (r ≈ 0.33), because it rests on about 10% of shots. Overall chance quality is the spoke to trust most.</li>
 </ul></details>
 <details><summary>Caveats worth knowing</summary><ul>
 <li><b>Finishing and goaltending are the noisiest numbers.</b> Shooting results swing on luck over 25-ish games; goalie GSAx is steadier but still needs a big sample.</li>
@@ -95,7 +97,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 </section>
 </div></main>
 <script>
-fetch("/data/nhl.json?v=20261130T2242+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
+fetch("/data/nhl.json?v=20261130T2302+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
 
 const ALL=window.__NHL__;const D=ALL.teams;const GOAL=ALL.goalies;
 const NAMES={ANA:"Anaheim Ducks",BOS:"Boston Bruins",BUF:"Buffalo Sabres",CAR:"Carolina Hurricanes",CBJ:"Columbus Blue Jackets",CGY:"Calgary Flames",CHI:"Chicago Blackhawks",COL:"Colorado Avalanche",DAL:"Dallas Stars",DET:"Detroit Red Wings",EDM:"Edmonton Oilers",FLA:"Florida Panthers",LAK:"Los Angeles Kings",MIN:"Minnesota Wild",MTL:"Montreal Canadiens",NJD:"New Jersey Devils",NSH:"Nashville Predators",NYI:"New York Islanders",NYR:"New York Rangers",OTT:"Ottawa Senators",PHI:"Philadelphia Flyers",PIT:"Pittsburgh Penguins",SEA:"Seattle Kraken",SJS:"San Jose Sharks",STL:"St. Louis Blues",TBL:"Tampa Bay Lightning",TOR:"Toronto Maple Leafs",UTA:"Utah Mammoth",VAN:"Vancouver Canucks",VGK:"Vegas Golden Knights",WPG:"Winnipeg Jets",WSH:"Washington Capitals"};

@@ -100,7 +100,7 @@ def metrics(df, toi, pens, goalie_rows):
     t55, tpp, tpk = tsum(["1551"], ["1551"]), tsum(["1451"], ["1541"]), tsum(["1541"], ["1451"])
     tall = toi.groupby("home").sec.sum().add(toi.groupby("away").sec.sum(), fill_value=0)
     e = df[df.ev5].copy(); e["axg"] = e.xg * sv_w(e, "xg"); e["acf"] = sv_w(e, "corsi")
-    e["hdxg"] = np.where(e.xg >= 0.2, e.xg, 0); e["rbxg"] = e.xg * e.reb
+    e["hdxg"] = np.where(e.xg >= 0.2, e.xg, 0) * sv_w(e, "hd"); e["rbxg"] = e.xg * e.reb * sv_w(e, "rb")
     agg = dict(acf=("acf", "sum"), axg=("axg", "sum"), hd=("hdxg", "sum"), rb=("rbxg", "sum"), cf=("acf", "size"))
     F, A = e.groupby("team").agg(**agg), e.groupby("opp").agg(**agg)
     pp = df[(df.own_sk == 5) & (df.opp_sk == 4) & (df.opp_g == 1) & (df.own_g == 1)]
