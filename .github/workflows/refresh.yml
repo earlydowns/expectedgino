@@ -1,0 +1,39 @@
+name: refresh
+
+on:
+  schedule:
+    # Times are UTC. Odd minutes on purpose: GitHub delays or skips top-of-hour crons.
+    - cron: "17 10 * * *"   # ~4:17 AM Central: last night's finals (West Coast games end ~1 AM CT)
+    - cron: "47 17 * * *"   # ~11:47 AM Central: midday refresh (schedule, goalie stats)
+    - cron: "23 22 * * *"   # ~4:23 PM Central: pre-game refresh before puck drop
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Refresh data and rebuild site
+        run: bash scripts/refresh.sh 2026
+      - name: Commit site/ and cache/ if changed
+        run: |
+          git config user.name "refresh-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add site cache
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Data refresh $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git push && exit 0
+            git pull --rebase -X theirs origin main || { git rebase --abort; sleep 5; }; done; exit 1

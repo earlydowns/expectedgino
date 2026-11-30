@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.tmp
+*.bak
+cache/history/
+scripts/research/out/
+.DS_Store

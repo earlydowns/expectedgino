@@ -1,0 +1,156 @@
+"""Season play-by-play -> shot table -> own xG -> team & goalie metrics -> site/data/nhl.json"""
+import glob, gzip, json, math, os, sys, datetime as dt
+import numpy as np, pandas as pd
+sys.path.insert(0, os.path.dirname(__file__))
+from feats import build
+from nhl_api import ROOT, CACHE
+HERE = os.path.dirname(os.path.abspath(__file__))
+SHOTS = {"shot-on-goal", "goal", "missed-shot", "blocked-shot"}
+UNB = ["goal", "shot-on-goal", "missed-shot"]
+MODEL = json.load(open(os.path.join(HERE, "xg_model.json")))
+SV = {k: {int(s): v for s, v in d.items()} for k, d in json.load(open(os.path.join(HERE, "sv_weights.json"))).items()}
+
+def secs(t):
+    m, s = t.split(":"); return int(m) * 60 + int(s)
+
+def load_games(season):
+    for fn in sorted(glob.glob(os.path.join(CACHE, "pbp", str(season), "*.json.gz"))):
+        yield json.load(gzip.open(fn, "rt"))
+
+def parse(games):
+    shots, toi, pens = [], [], []
+    for g in games:
+        hid, aid = g["homeId"], g["awayId"]
+        pteam = {p: t for p, t, _ in g["roster"]}
+        ab = {hid: g["home"], aid: g["away"]}
+        hs = as_ = 0; prev = None; prev_t = prev_sit = prev_per = None; acc = {}
+        for p in g["plays"]:
+            if p["ptype"] == "SO": break
+            d = p["d"]; per = p["per"]; ts = secs(p["t"])
+            t = (per - 1) * 1200 + ts if per <= 3 else 3600 + (per - 4) * 300 + ts
+            # time on ice by situation & score state
+            if p["e"] == "period-start":
+                prev_t, prev_per, prev_sit = ts, per, None
+            else:
+                if prev_t is not None and per == prev_per and prev_sit and len(prev_sit) == 4:
+                    key = (prev_sit, max(-3, min(3, hs - as_)))
+                    acc[key] = acc.get(key, 0) + max(0, ts - prev_t)
+                prev_t, prev_per = ts, per
+                if p["sit"] and len(p["sit"]) == 4: prev_sit = p["sit"]
+            if p["e"] == "penalty" and d.get("typeCode") in ("MIN", "MAJ", "BEN"):
+                tm = ab.get(d.get("eventOwnerTeamId"))
+                if tm: pens.append((g["id"], tm, g["away"] if tm == g["home"] else g["home"]))
+            if p["e"] in SHOTS:
+                sh = d.get("shootingPlayerId") or d.get("scoringPlayerId")
+                team = pteam.get(sh, d.get("eventOwnerTeamId")); x = d.get("xCoord"); y = d.get("yCoord"); sit = p["sit"]
+                if team is None or x is None or y is None or not sit or len(sit) != 4:
+                    prev = None; continue
+                ag, ask, hsk, hg = (int(c) for c in sit)
+                ishome = team == hid
+                if p["hds"] in ("left", "right"):
+                    har = p["hds"] == "left"; ar = har if ishome else not har; xo = x if ar else -x
+                else:
+                    xo = abs(x)
+                own_sk, opp_sk, opp_g, own_g = (hsk, ask, ag, hg) if ishome else (ask, hsk, hg, ag)
+                sd = (hs - as_) if ishome else (as_ - hs)
+                r = dict(game=g["id"], date=g["date"], team=g["home"] if ishome else g["away"], opp=g["away"] if ishome else g["home"],
+                         ishome=int(ishome), ev=p["e"], t=t, x=xo, y=y, dist=math.hypot(89 - xo, y),
+                         ang=math.degrees(math.atan2(abs(y), 89 - xo)), stype=d.get("shotType") or "unk",
+                         own_sk=own_sk, opp_sk=opp_sk, opp_g=opp_g, own_g=own_g, sd=sd,
+                         goalie=d.get("goalieInNetId"), goal=int(p["e"] == "goal"))
+                if prev:
+                    r.update(pe=prev["e"], pdt=t - prev["t"], psame=int(prev.get("team") == team),
+                             pdist=math.hypot(xo - prev["xo"], y - prev["yo"]) if prev.get("xo") is not None else None)
+                shots.append(r)
+                if p["e"] == "goal":
+                    if ishome: hs += 1
+                    else: as_ += 1
+            team = d.get("eventOwnerTeamId"); x = d.get("xCoord"); y = d.get("yCoord")
+            pv = {"e": p["e"], "t": t, "team": team, "xo": None}
+            if x is not None and p["hds"] in ("left", "right") and team is not None and p["e"] not in ("period-start", "period-end", "stoppage"):
+                ih = team == hid; har = p["hds"] == "left"; ar = har if ih else not har
+                pv["xo"] = x if ar else -x; pv["yo"] = y
+            prev = pv
+        for (sit, sd), v in acc.items():
+            toi.append((g["id"], g["home"], g["away"], sit, sd, v))
+    return (pd.DataFrame(shots), pd.DataFrame(toi, columns=["game", "home", "away", "sit", "sd", "sec"]),
+            pd.DataFrame(pens, columns=["game", "taken", "drawn"]))
+
+def add_xg(df):
+    X = build(df)
+    z = MODEL["intercept"] + sum(X[k] * v for k, v in MODEL["coef"].items())
+    unb = df.ev.isin(UNB)
+    df["xg"] = np.where(unb & (df.opp_g == 1), 1 / (1 + np.exp(-z)), 0.0)
+    df["reb"] = X.rebound.values
+    df["ev5"] = (df.own_sk == 5) & (df.opp_sk == 5) & (df.opp_g == 1) & (df.own_g == 1)
+    df["hsd"] = np.where(df.ishome == 1, df.sd, -df.sd).clip(-3, 3)
+    return df
+
+def sv_w(d, col):
+    return np.array([SV[col][s][0] if h == 1 else SV[col][s][1] for s, h in zip(d.hsd, d.ishome)])
+
+def pct(vals, hib):
+    s = sorted(vals.items(), key=lambda kv: kv[1], reverse=not hib)
+    return {k: round(100 * i / (len(s) - 1)) for i, (k, _) in enumerate(s)}
+
+def metrics(df, toi, pens, goalie_rows):
+    def tsum(ch, ca):
+        h = toi[toi.sit.isin(ch)].groupby("home").sec.sum(); a = toi[toi.sit.isin(ca)].groupby("away").sec.sum()
+        return h.add(a, fill_value=0)
+    t55, tpp, tpk = tsum(["1551"], ["1551"]), tsum(["1451"], ["1541"]), tsum(["1541"], ["1451"])
+    tall = toi.groupby("home").sec.sum().add(toi.groupby("away").sec.sum(), fill_value=0)
+    e = df[df.ev5].copy(); e["axg"] = e.xg * sv_w(e, "xg"); e["acf"] = sv_w(e, "corsi")
+    e["hdxg"] = np.where(e.xg >= 0.2, e.xg, 0); e["rbxg"] = e.xg * e.reb
+    agg = dict(acf=("acf", "sum"), axg=("axg", "sum"), hd=("hdxg", "sum"), rb=("rbxg", "sum"), cf=("acf", "size"))
+    F, A = e.groupby("team").agg(**agg), e.groupby("opp").agg(**agg)
+    pp = df[(df.own_sk == 5) & (df.opp_sk == 4) & (df.opp_g == 1) & (df.own_g == 1)]
+    ppf, ppa = pp.groupby("team").xg.sum(), pp.groupby("opp").xg.sum()
+    nen = df[df.opp_g == 1].groupby("team").agg(g=("goal", "sum"), x=("xg", "sum"))
+    gf, ga = df.groupby("team").goal.sum(), df.groupby("opp").goal.sum()
+    taken, drawn = pens.groupby("taken").size(), pens.groupby("drawn").size()
+    gp = pd.concat([toi[["game", "home"]].drop_duplicates().home, toi[["game", "away"]].drop_duplicates().away]).value_counts()
+    T = {}
+    for tm in sorted(F.index):
+        r = lambda v, s: round(float(v) / float(s) * 3600, 3)
+        T[tm] = dict(gp=int(gp[tm]), axgpct=round(100 * F.axg[tm] / (F.axg[tm] + A.axg[tm]), 1),
+                     cfpct=round(100 * F.cf[tm] / (F.cf[tm] + A.cf[tm]), 1), gd=int(gf.get(tm, 0) - ga.get(tm, 0)),
+                     o=dict(vol=r(F.acf[tm], t55[tm]), qual=r(F.axg[tm], t55[tm]), hd=r(F.hd[tm], t55[tm]), reb=r(F.rb[tm], t55[tm]),
+                            st=r(ppf.get(tm, 0), tpp[tm]), fin=r(nen.g[tm] - nen.x[tm], tall[tm]), pen=r(drawn.get(tm, 0), tall[tm])),
+                     d=dict(vol=r(A.acf[tm], t55[tm]), qual=r(A.axg[tm], t55[tm]), hd=r(A.hd[tm], t55[tm]), reb=r(A.rb[tm], t55[tm]),
+                            st=r(ppa.get(tm, 0), tpk[tm]), pen=r(taken.get(tm, 0), tall[tm])))
+    for k in ["vol", "qual", "hd", "reb", "st", "fin", "pen"]:
+        for tm, v in pct({tm: T[tm]["o"][k] for tm in T}, True).items(): T[tm].setdefault("op", {})[k] = v
+    for k in ["vol", "qual", "hd", "reb", "st", "pen"]:
+        for tm, v in pct({tm: T[tm]["d"][k] for tm in T}, False).items(): T[tm].setdefault("dp", {})[k] = v
+    gx = df[(df.opp_g == 1) & df.goalie.notna() & df.ev.isin(UNB)].groupby("goalie").agg(xga=("xg", "sum"), ga=("goal", "sum"))
+    G = []
+    for r_ in goalie_rows:
+        pid = r_["playerId"]
+        if pid not in gx.index or not r_.get("timeOnIce"): continue
+        gs = float(gx.xga[pid] - gx.ga[pid])
+        G.append(dict(id=pid, name=r_["goalieFullName"], team=r_["teamAbbrevs"].split(",")[-1], gp=r_["gamesPlayed"],
+                      gs=r_["gamesStarted"], gsax=round(gs, 1), g60=round(gs / r_["timeOnIce"] * 3600, 3), toi=r_["timeOnIce"]))
+    pool = sorted(g["g60"] for g in G if g["gp"] >= 5)
+    for g in G:
+        g["pctl"] = int(max(0, min(100, round(100 * np.searchsorted(pool, g["g60"]) / max(1, len(pool) - 1)))))
+    return T, G
+
+def run(season, games_sched, goalie_rows, out):
+    df, toi, pens = parse(load_games(season))
+    df = add_xg(df)
+    T, G = metrics(df, toi, pens, goalie_rows)
+    today = dt.date.today().isoformat()
+    upcoming = [dict(date=g["date"], a=g["away"], h=g["home"], start=g.get("start")) for g in games_sched
+                if g["date"] >= today and g["state"] not in ("OFF", "FINAL")]
+    days = sorted({g["date"] for g in upcoming})[:3]
+    data = dict(season=season, asof=str(df.date.max()), games_counted=int(df.game.nunique()),
+                generated=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
+                teams=T, goalies=G, games=[g for g in upcoming if g["date"] in days])
+    # sanity checks before publishing
+    assert len(T) == 32, f"expected 32 teams, got {len(T)}"
+    assert sum(t["gd"] for t in T.values()) == 0, "goal differential does not net to zero"
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    tmp = out + ".tmp"; json.dump(data, open(tmp, "w"), separators=(",", ":")); os.replace(tmp, out)
+    lg_ratio = df.goal[df.ev.isin(UNB) & (df.opp_g == 1)].sum() / df.xg.sum()
+    print(f"  computed: {data['games_counted']} games through {data['asof']}, {len(G)} goalies, "
+          f"{len(data['games'])} upcoming games; league goals/xG {lg_ratio:.3f}")
