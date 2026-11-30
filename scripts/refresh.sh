@@ -12,6 +12,8 @@ if python pipeline/run.py "$SEASON"; then
   rm -f "$JSON.bak"
 else
   echo "NHL refresh failed; keeping last published data"
+  # Shows as a yellow warning on the GitHub Actions run summary
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::warning title=NHL refresh failed::Pipeline errored; site rebuilt from last published data. See the step log."; fi
   if [ -f "$JSON.bak" ]; then mv "$JSON.bak" "$JSON"; fi
 fi
 
