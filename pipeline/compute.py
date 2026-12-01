@@ -144,12 +144,26 @@ def metrics(df, toi, pens, goalie_rows):
         g["pctl"] = int(max(0, min(100, round(100 * np.searchsorted(pool, g["g60"]) / max(1, len(pool) - 1)))))
     return T, G
 
-def run(season, games_sched, goalie_rows, out):
+def line(o):
+    """Flatten a partner odds snapshot into moneyline, puck line and total."""
+    if not o: return None
+    def pick(side, desc):
+        return next((x for x in o[side] if x["description"] == desc), None)
+    out = {"partner": o["partner"], "asof": o["fetched"]}
+    for side, k in (("awayOdds", "a"), ("homeOdds", "h")):
+        ml, pl, ou = pick(side, "MONEY_LINE_2_WAY"), pick(side, "PUCK_LINE"), pick(side, "OVER_UNDER")
+        if ml: out[k + "ml"] = int(ml["value"])
+        if pl: out[k + "pl"] = [pl["qualifier"], int(pl["value"])]
+        if ou and ou["qualifier"]:
+            out["total"] = float(ou["qualifier"][1:]); out["over" if ou["qualifier"][0] == "O" else "under"] = int(ou["value"])
+    return out
+
+def run(season, games_sched, goalie_rows, out, odds=None):
     df, toi, pens = parse(load_games(season))
     df = add_xg(df)
     T, G = metrics(df, toi, pens, goalie_rows)
     today = dt.date.today().isoformat()
-    upcoming = [dict(date=g["date"], a=g["away"], h=g["home"], start=g.get("start")) for g in games_sched
+    upcoming = [dict(id=g["id"], date=g["date"], a=g["away"], h=g["home"], start=g.get("start"), line=line((odds or {}).get(g["id"]))) for g in games_sched
                 if g["date"] >= today and g["state"] not in ("OFF", "FINAL")]
     days = sorted({g["date"] for g in upcoming})[:3]
     data = dict(season=season, asof=str(df.date.max()), games_counted=int(df.game.nunique()),

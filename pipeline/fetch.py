@@ -1,7 +1,7 @@
 """Pull the season schedule and play-by-play for every finished game.
 Past schedule weeks and finished games are cached forever under cache/."""
 import datetime as dt, os
-from nhl_api import cached, CACHE, WEB, STATS, CALLS, log_calls, _read
+from nhl_api import cached, CACHE, WEB, STATS, CALLS, log_calls, _read, _write, _http_json
 
 FINAL = {"OFF", "FINAL"}
 KEEP = {"shot-on-goal", "goal", "missed-shot", "blocked-shot", "faceoff", "hit", "giveaway",
@@ -71,3 +71,32 @@ if __name__ == "__main__":
     pbp(season, g)
     goalies(season)
     log_calls()
+
+def odds(season):
+    """Pre-game lines from the NHL's partner feed (DraftKings in the US). The feed only covers
+    the current day and turns into live prices once a game starts, so each run saves a snapshot
+    per game while it is still pre-game, and the last pre-game snapshot is kept forever."""
+    import time as _t, datetime as _dt
+    folder = os.path.join(CACHE, "odds", str(season))
+    try:
+        d = _http_json(f"{WEB}/partner-game/US/now")
+        now = _dt.datetime.now(_dt.timezone.utc)
+        partner = (d.get("bettingPartner") or {}).get("name", "")
+        n = 0
+        for g in d.get("games", []):
+            start = _dt.datetime.fromisoformat(g["startTimeUTC"].replace("Z", "+00:00"))
+            if g.get("gameType") != 2 or start <= now:
+                continue  # never overwrite a pre-game line with live prices
+            snap = {"id": g["gameId"], "partner": partner, "fetched": now.isoformat(timespec="minutes"),
+                    "away": g["awayTeam"]["abbrev"], "home": g["homeTeam"]["abbrev"],
+                    "awayOdds": g["awayTeam"].get("odds", []), "homeOdds": g["homeTeam"].get("odds", [])}
+            _write(os.path.join(folder, f"{g['gameId']}.json"), snap); n += 1
+        print(f"  odds: {n} pre-game lines saved ({partner})")
+    except Exception as e:
+        print(f"  odds failed; continuing with saved lines ({e})")
+    out = {}
+    if os.path.isdir(folder):
+        for fn in os.listdir(folder):
+            if fn.endswith(".json"):
+                o = _read(os.path.join(folder, fn)); out[o["id"]] = o
+    return out
