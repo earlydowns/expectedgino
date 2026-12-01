@@ -48,16 +48,16 @@ def parse(games):
                 ag, ask, hsk, hg = (int(c) for c in sit)
                 ishome = team == hid
                 if p["hds"] in ("left", "right"):
-                    har = p["hds"] == "left"; ar = har if ishome else not har; xo = x if ar else -x
+                    har = p["hds"] == "left"; ar = har if ishome else not har; xo = x if ar else -x; yo = y if ar else -y
                 else:
-                    xo = abs(x)
+                    xo = abs(x); yo = None
                 own_sk, opp_sk, opp_g, own_g = (hsk, ask, ag, hg) if ishome else (ask, hsk, hg, ag)
                 sd = (hs - as_) if ishome else (as_ - hs)
                 r = dict(game=g["id"], date=g["date"], team=g["home"] if ishome else g["away"], opp=g["away"] if ishome else g["home"],
                          ishome=int(ishome), ev=p["e"], t=t, x=xo, y=y, dist=math.hypot(89 - xo, y),
                          ang=math.degrees(math.atan2(abs(y), 89 - xo)), stype=d.get("shotType") or "unk",
                          own_sk=own_sk, opp_sk=opp_sk, opp_g=opp_g, own_g=own_g, sd=sd,
-                         goalie=d.get("goalieInNetId"), goal=int(p["e"] == "goal"))
+                         goalie=d.get("goalieInNetId"), goal=int(p["e"] == "goal"), yo=yo, shooter=sh)
                 if prev:
                     r.update(pe=prev["e"], pdt=t - prev["t"], psame=int(prev.get("team") == team),
                              pdist=math.hypot(xo - prev["xo"], y - prev["yo"]) if prev.get("xo") is not None else None)
