@@ -17,6 +17,7 @@ h1{font-size:clamp(32px,5vw,48px);text-wrap:balance}h2{font-size:26px;margin-bot
 .band{padding:clamp(22px,4vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
 header.band{background:var(--rink);color:#eef3f9;padding-bottom:28px}
 .brand{display:inline-flex;align-items:baseline;gap:8px;font:700 22px "Barlow Condensed",sans-serif;color:#eef3f9;text-decoration:none;margin-bottom:14px}.bx{color:#6aabf1}.bfull{font:500 13px Barlow,sans-serif;color:#9fb0c5;letter-spacing:.02em}
+.odds{font-size:15px;color:#d7e1ec;margin:10px 0 0;max-width:none}.odds b{color:#fff;font-weight:600}.odds .src{color:#8fa1b6;font-size:13px}
 header p{color:#b4c2d3;margin:8px 0 0;max-width:68ch}
 .pick{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:20px}
 .side{display:grid;gap:8px;flex:1 1 260px;max-width:380px}.side select{width:100%}
@@ -25,7 +26,7 @@ select,button{font:600 16px Barlow,sans-serif;min-height:44px;border-radius:8px;
 select:focus-visible,button:focus-visible{outline:3px solid #6aabf1;outline-offset:2px}
 button{cursor:pointer}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .score{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
-.games{display:flex;gap:8px;overflow-x:auto;margin-top:18px;padding-bottom:4px}.games button{flex:none;min-height:40px;font-size:14px;background:#1a2a45;border-color:#2c3e5c}.games button[aria-pressed=true]{background:#eef3f9;color:#0c1a2e}.games span{flex:none;align-self:center;font-size:13px;color:#9fb0c5;margin:0 2px 0 8px}
+.games{display:flex;gap:8px;overflow-x:auto;margin:4px 0 22px;padding-bottom:6px;border-bottom:1px solid #22324d}.games button{flex:none;min-height:40px;font-size:14px;background:#1a2a45;border-color:#2c3e5c}.games button[aria-pressed=true]{background:#eef3f9;color:#0c1a2e}.games span{flex:none;align-self:center;font-size:13px;color:#9fb0c5;margin:0 2px 0 8px}
 .tile{background:#14223a;border-radius:10px;padding:12px 14px}.tile b{display:block;font-size:13px;color:#9fb0c5;font-weight:500}
 .num{font-size:28px}.nv{display:inline-block;white-space:nowrap;margin-right:14px}.tile small{color:#9fb0c5;font-size:13px}
 .radars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
@@ -55,13 +56,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 </style></head><body data-a="COL" data-h="BOS">
 <header class="band"><div class="wrap">
 <a class="brand" href="/" aria-label="Expected Gino home"><span><span class="bx">x</span>Gino</span> <span class="bfull">Expected Gino</span></a>
+<div class="games" id="games" aria-label="Game slate"></div>
 <h1 id="title">NHL matchup radar</h1>
+<p class="odds" id="odds"></p>
 <p>Built on our own expected-goals model from NHL play-by-play. Each radar lays one team's attack over the other team's defense, as league percentiles (100 = best in the NHL). Where the attack's shape pokes outside the defense's shape, the attack has the edge.</p>
-<div class="games" id="games"></div>
 <div class="pick">
-<div class="side"><label>Team A<select id="ta"></select></label><label>Starting goalie<select id="ga"></select></label></div>
-<button id="swap" type="button" aria-label="Swap teams">⇄ Swap</button>
-<div class="side"><label>Team B<select id="tb"></select></label><label>Starting goalie<select id="gb"></select></label></div>
+<div class="side"><label><span id="gaL">Road goalie</span><select id="ga"></select></label></div>
+<div class="side"><label><span id="gbL">Home goalie</span><select id="gb"></select></label></div>
 </div>
 <div class="score" id="score"></div>
 </div></header>
@@ -107,7 +108,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 </section>
 </div></main>
 <script>
-fetch("/data/nhl.json?v=20261201T0243+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
+fetch("/data/nhl.json?v=20261201T0253+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
 
 const ALL=window.__NHL__;const D=ALL.teams;const GOAL=ALL.goalies;
 const NAMES={ANA:"Anaheim Ducks",BOS:"Boston Bruins",BUF:"Buffalo Sabres",CAR:"Carolina Hurricanes",CBJ:"Columbus Blue Jackets",CGY:"Calgary Flames",CHI:"Chicago Blackhawks",COL:"Colorado Avalanche",DAL:"Dallas Stars",DET:"Detroit Red Wings",EDM:"Edmonton Oilers",FLA:"Florida Panthers",LAK:"Los Angeles Kings",MIN:"Minnesota Wild",MTL:"Montreal Canadiens",NJD:"New Jersey Devils",NSH:"Nashville Predators",NYI:"New York Islanders",NYR:"New York Rangers",OTT:"Ottawa Senators",PHI:"Philadelphia Flyers",PIT:"Pittsburgh Penguins",SEA:"Seattle Kraken",SJS:"San Jose Sharks",STL:"St. Louis Blues",TBL:"Tampa Bay Lightning",TOR:"Toronto Maple Leafs",UTA:"Utah Mammoth",VAN:"Vancouver Canucks",VGK:"Vegas Golden Knights",WPG:"Winnipeg Jets",WSH:"Washington Capitals"};
@@ -123,9 +124,6 @@ const dv=(t,k)=>k==="fin"?(G[t]?G[t].g60:0):D[t].d[k];
 const dp=(t,k)=>k==="fin"?(G[t]?G[t].pctl:50):D[t].dp[k];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const teams=Object.keys(D).sort((x,y)=>NAMES[x].localeCompare(NAMES[y]));
-const ta=document.getElementById("ta"),tb=document.getElementById("tb");
-const opts=teams.map(t=>`<option value="${t}">${esc(NAMES[t])}</option>`).join("");
-ta.innerHTML=opts;tb.innerHTML=opts;
 const PRE=document.body.dataset;let A=PRE.a||(ALL.games[0]||{}).a||"CAR",B=PRE.h||(ALL.games[0]||{}).h||"NJD";
 const fromHash=()=>{const m=/^#([a-z]{3})-([a-z]{3})$/.exec(location.hash.toLowerCase());if(m){const x=m[1].toUpperCase(),y=m[2].toUpperCase();if(D[x]&&D[y]&&x!==y){A=x;B=y}}};
 fromHash();
@@ -166,9 +164,21 @@ gbS.addEventListener("change",()=>{G[B]=GOAL.find(g=>g.id==gbS.value);render()})
 const gamesEl=document.getElementById("games");
 function drawGames(){let last="";gamesEl.innerHTML=ALL.games.map(g=>{const dd=new Date(g.date+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});const lab=dd!==last?`<span>${dd}</span>`:"";last=dd;return`${lab}<button type="button" data-a="${g.a}" data-h="${g.h}" aria-pressed="${g.a===A&&g.h===B}">${g.a} @ ${g.h}</button>`}).join("");
   gamesEl.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{A=b.dataset.a;B=b.dataset.h;render()}))}
+const sg2=v=>v>0?"+"+v:String(v).replace("-","−");
+function drawOdds(){const el=document.getElementById("odds"),g=ALL.games.find(x=>x.a===A&&x.h===B);
+  if(!g){el.textContent="";return}
+  const t=new Date(g.start).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"});
+  const L=g.line;if(!L){el.innerHTML=`${esc(t)} · <span class="src">Betting line posts the morning of the game.</span>`;return}
+  const parts=[];
+  if(L.aml!=null&&L.hml!=null)parts.push(`Moneyline <b>${esc(A)} ${sg2(L.aml)}</b> / <b>${esc(B)} ${sg2(L.hml)}</b>`);
+  if(L.apl&&L.hpl){const fav=L.apl[0].startsWith("-")?[A,L.apl]:[B,L.hpl];parts.push(`Puck line <b>${esc(fav[0])} ${esc(fav[1][0].replace("-","−"))}</b> (${sg2(fav[1][1])})`)}
+  if(L.total!=null)parts.push(`Total <b>${L.total}</b>${L.over!=null?` (o ${sg2(L.over)} / u ${sg2(L.under)})`:""}`);
+  const asof=new Date(L.asof).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  el.innerHTML=`${esc(t)} · ${parts.join(" · ")} <span class="src">${esc(L.partner)} via NHL.com, as of ${esc(asof)}. For information only.</span>`}
 function render(){
-  ta.value=A;tb.value=B;fillG(gaS,A);fillG(gbS,B);drawGames();
-  document.getElementById("title").textContent=`${NAMES[A]} vs ${NAMES[B]}`;
+  fillG(gaS,A);fillG(gbS,B);drawGames();drawOdds();
+  document.getElementById("gaL").textContent=`${NAMES[A]} goalie`;document.getElementById("gbL").textContent=`${NAMES[B]} goalie`;
+  document.getElementById("title").textContent=`${NAMES[A]} at ${NAMES[B]}`;
   const sw=c=>`<span class="sw" style="background:var(--${c})"></span>`;
   document.getElementById("h1").innerHTML=`<span>${esc(A)} attack</span> vs <span>${esc(B)} defense</span>`;
   document.getElementById("h2").innerHTML=`<span>${esc(B)} attack</span> vs <span>${esc(A)} defense</span>`;
@@ -197,9 +207,6 @@ function render(){
     K.map(k=>`<tr><td>${LAB[k]}</td><td>${r(A,"o",k)}</td><td>${r(B,"d",k)}</td><td>${r(B,"o",k)}</td><td>${r(A,"d",k)}</td></tr>`).join("")+"</tbody>";
   const h=`#${A.toLowerCase()}-${B.toLowerCase()}`;if(location.hash!==h)history.replaceState(null,"",h);
 }
-ta.addEventListener("change",()=>{if(ta.value===B){B=A}A=ta.value;render()});
-tb.addEventListener("change",()=>{if(tb.value===A){A=B}B=tb.value;render()});
-document.getElementById("swap").addEventListener("click",()=>{[A,B]=[B,A];render()});
 window.addEventListener("hashchange",()=>{fromHash();render()});
 render();
 
