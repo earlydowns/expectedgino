@@ -119,6 +119,26 @@ def metrics(df, toi, pens, goalie_rows):
                             st=r(ppf.get(tm, 0), tpp[tm]), fin=r(nen.g[tm] - nen.x[tm], tall[tm]), pen=r(drawn.get(tm, 0), tall[tm])),
                      d=dict(vol=r(A.acf[tm], t55[tm]), qual=r(A.axg[tm], t55[tm]), hd=r(A.hd[tm], t55[tm]), reb=r(A.rb[tm], t55[tm]),
                             st=r(ppa.get(tm, 0), tpk[tm]), pen=r(taken.get(tm, 0), tall[tm])))
+    # strength of schedule: average opponent faced, with each opponent rated
+    # on its games against everyone else (leave-one-out), 5v5 score-adjusted xG.
+    pairF = e.groupby(["team", "opp"]).axg.sum()
+    g55 = toi[toi.sit == "1551"].groupby(["game", "home", "away"]).sec.sum().reset_index()
+    pt = {}
+    for _, r in g55.iterrows():
+        k = tuple(sorted((r.home, r.away))); pt[k] = pt.get(k, 0) + r.sec
+    games_of = {}
+    for _, r in g55.iterrows():
+        games_of.setdefault(r.home, []).append(r.away); games_of.setdefault(r.away, []).append(r.home)
+    def opp_rating(o, x):
+        f = F.axg[o] - pairF.get((o, x), 0); a = A.axg[o] - pairF.get((x, o), 0)
+        sec = float(t55[o]) - pt.get(tuple(sorted((o, x))), 0)
+        return f / (f + a), f / sec * 3600, a / sec * 3600
+    for tm in T:
+        rs = [opp_rating(o, tm) for o in games_of.get(tm, []) if o in F.index]
+        T[tm]["sos"] = dict(all=round(100 * float(np.mean([r[0] for r in rs])), 2),
+                            off=round(float(np.mean([r[1] for r in rs])), 3), dfn=round(float(np.mean([r[2] for r in rs])), 3))
+    for k, hib in (("all", True), ("off", True), ("dfn", False)):   # percentile: 100 = toughest schedule
+        for tm, v in pct({tm: T[tm]["sos"][k] for tm in T}, hib).items(): T[tm].setdefault("sosp", {})[k] = v
     # style: pace, shot selection, rush reliance (5v5). Descriptive, not good/bad.
     u = e[e.ev.isin(UNB)]
     for tm in T:
