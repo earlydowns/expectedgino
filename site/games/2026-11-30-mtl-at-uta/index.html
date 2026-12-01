@@ -72,6 +72,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <section class="card"><h2 id="h2"></h2><p class="sub">Attack percentile vs defense percentile</p><div class="legend" id="l2"></div><div class="fig" id="f2"><svg></svg><div class="tip"></div></div></section>
 </div>
 <section class="card style"><h2>What kind of game?</h2><p class="sub">Style, not strength: each dot is a team's league percentile on a scale with no good or bad end. 5-on-5 only.</p><div class="legend" id="sl"></div><p class="sline" id="pace"></p><div id="srows"></div></section>
+<section class="card style"><h2>Schedule so far</h2><p class="sub">Average opponent faced, each opponent rated on its games against everyone else (5v5, score-adjusted xG). 100 = toughest schedule. NHL schedules even out over a season, so small gaps matter.</p><div class="legend" id="sosl"></div><p class="sline" id="sosline"></p><div id="sosrows"></div></section>
 <div class="edges">
 <section class="card"><h2 id="e1h"></h2><p class="sub">Percentile gap between attack and defense, labeled with whoever holds the edge (within 10 = even).</p><div id="e1"></div></section>
 <section class="card"><h2 id="e2h"></h2><p class="sub">Percentile gap between attack and defense, labeled with whoever holds the edge (within 10 = even).</p><div id="e2"></div></section>
@@ -87,6 +88,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <li><b>PP vs PK</b> – 5-on-4 xG for per 60 against the opponent's 4-on-5 xG against per 60.</li>
 <li><b>Finishing vs goalie</b> – the attack's goals minus xG per 60 (all situations) against the chosen goalie's goals saved above expected (GSAx) per 60.</li>
 <li><b>Style strip</b> – pace is total 5v5 shot attempts per 60 by both teams; shot selection is xG per unblocked attempt (for and against); rush reliance is the share of xG from rush chances. Pace and shot selection are among the most stable things a team does (odd- vs even-game r ≈ 0.8, 2022-26); rush reliance is moderately stable (r ≈ 0.45). Projected game pace adds each team’s pace above or below league average.</li>
+<li><b>Schedule so far</b> – the average opponent each team has faced: overall (opponent adjusted 5v5 xG share), offenses faced (opponent xG for per 60) and defenses faced (opponent xG against per 60). Each opponent is rated leaving out its games against the team being measured. The radar is not yet adjusted for schedule, so a team with an easy schedule may look a little better than it is.</li>
 <li><b>Penalties</b> – minor and major penalties drawn per 60 vs the opponent's penalties taken per 60 (fewer taken = higher percentile).</li>
 </ul></details>
 <details><summary>The expected-goals model and how it was tested</summary><ul>
@@ -108,7 +110,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 </section>
 </div></main>
 <script>
-fetch("/data/nhl.json?v=20261201T0253+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
+fetch("/data/nhl.json?v=20261201T0304+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
 
 const ALL=window.__NHL__;const D=ALL.teams;const GOAL=ALL.goalies;
 const NAMES={ANA:"Anaheim Ducks",BOS:"Boston Bruins",BUF:"Buffalo Sabres",CAR:"Carolina Hurricanes",CBJ:"Columbus Blue Jackets",CGY:"Calgary Flames",CHI:"Chicago Blackhawks",COL:"Colorado Avalanche",DAL:"Dallas Stars",DET:"Detroit Red Wings",EDM:"Edmonton Oilers",FLA:"Florida Panthers",LAK:"Los Angeles Kings",MIN:"Minnesota Wild",MTL:"Montreal Canadiens",NJD:"New Jersey Devils",NSH:"Nashville Predators",NYI:"New York Islanders",NYR:"New York Rangers",OTT:"Ottawa Senators",PHI:"Philadelphia Flyers",PIT:"Pittsburgh Penguins",SEA:"Seattle Kraken",SJS:"San Jose Sharks",STL:"St. Louis Blues",TBL:"Tampa Bay Lightning",TOR:"Toronto Maple Leafs",UTA:"Utah Mammoth",VAN:"Vancouver Canucks",VGK:"Vegas Golden Knights",WPG:"Winnipeg Jets",WSH:"Washington Capitals"};
@@ -201,6 +203,17 @@ function render(){
    document.getElementById("srows").innerHTML=S.map(([k,lab,sub,lo,hi,f])=>{const pa=D[A].sp[k],pb=D[B].sp[k],close=Math.abs(pa-pb)<5;
      const dot=(t,p,c,off)=>`<span class="dot" style="left:${p}%;background:var(--${c});${off?"top:"+off+"px":""}" title="${esc(NAMES[t])}: ${f(D[t].s[k])} (${p} pctl)"></span>`;
      return`<div class="srow"><div class="lab">${lab}<small>${sub}</small></div><div class="track" role="img" aria-label="${esc(lab)}: ${esc(A)} ${pa} percentile, ${esc(B)} ${pb} percentile"><span class="mid"></span>${dot(B,pb,"b",close?13:0)}${dot(A,pa,"a",close?1:0)}</div><div class="ends"><span>${lo}</span><span>${A} ${f(D[A].s[k])} · ${B} ${f(D[B].s[k])}</span><span>${hi}</span></div></div>`}).join("");}
+  {const ord=n=>n+(["th","st","nd","rd"][(n%100-20)%10]||["th","st","nd","rd"][n%100]||"th");
+   const rk=p=>32-Math.round(p/100*31);
+   const desc=t=>{const r=rk(D[t].sosp.all);return r===1?"toughest":r===32?"easiest":r<=16?`${ord(r)}-toughest`:`${ord(33-r)}-easiest`};
+   document.getElementById("sosl").innerHTML=`<span>${sw("a")}${esc(NAMES[A])}</span><span>${sw("b")}${esc(NAMES[B])}</span>`;
+   document.getElementById("sosline").innerHTML=`${esc(A)} has faced the <b>${desc(A)}</b> schedule; ${esc(B)} the <b>${desc(B)}</b>.`;
+   const R=[["all","Overall","opponents' adj. xG share","Easiest","Toughest",v=>v.toFixed(1)+"%"],
+            ["off","Offenses faced","opponents' xG for/60","Weakest","Strongest",v=>v.toFixed(2)],
+            ["dfn","Defenses faced","opponents' xG against/60","Weakest","Strongest",v=>v.toFixed(2)]];
+   document.getElementById("sosrows").innerHTML=R.map(([k,lab,sub,lo,hi,f])=>{const pa=D[A].sosp[k],pb=D[B].sosp[k],close=Math.abs(pa-pb)<5;
+     const dot=(t,p,c,off)=>`<span class="dot" style="left:${p}%;background:var(--${c});${off?"top:"+off+"px":""}" title="${esc(NAMES[t])}: ${f(D[t].sos[k])} (${p} pctl)"></span>`;
+     return`<div class="srow"><div class="lab">${lab}<small>${sub}</small></div><div class="track" role="img" aria-label="${esc(lab)}: ${esc(A)} ${pa} percentile, ${esc(B)} ${pb} percentile"><span class="mid"></span>${dot(B,pb,"b",close?13:0)}${dot(A,pa,"a",close?1:0)}</div><div class="ends"><span>${lo}</span><span>${A} ${f(D[A].sos[k])} · ${B} ${f(D[B].sos[k])}</span><span>${hi}</span></div></div>`}).join("");}
   edges("e1",A,B,"var(--a)","var(--b)");edges("e2",B,A,"var(--b)","var(--a)");
   const r=(t,sd,k)=>`${fmt(k,sd==="o"?D[t].o[k]:dv(t,k))} <span class="note">(${sd==="o"?D[t].op[k]:dp(t,k)})</span>`;
   document.getElementById("tbl").innerHTML=`<thead><tr><th>Category</th><th>${esc(A)} attack</th><th>${esc(B)} defense</th><th>${esc(B)} attack</th><th>${esc(A)} defense</th></tr></thead><tbody>`+
