@@ -90,6 +90,31 @@ def add_xg(df):
 def sv_w(d, col):
     return np.array([SV[col][s][0] if h == 1 else SV[col][s][1] for s, h in zip(d.hsd, d.ishome)])
 
+def opp_adjust(off, dfn, pairs, iters=25, alpha=1.0):
+    """Iterative ratio adjustment for opponents faced (like SRS, but multiplicative for rates).
+    off/dfn: team -> raw rate for and against. pairs: team -> {opponent: weight (shared ice time)}.
+    A team's attack is scaled by league average / average defense faced, and vice versa;
+    opponents' ratings are themselves adjusted, so the loop runs to convergence."""
+    lg = float(np.mean(list(off.values())))
+    oa, da = dict(off), dict(dfn)
+    for _ in range(iters):
+        no, nd = {}, {}
+        for t in off:
+            w = pairs.get(t, {}); tot = sum(w.values()) or 1
+            opp_d = sum(da[o] * x for o, x in w.items() if o in da) / tot
+            opp_o = sum(oa[o] * x for o, x in w.items() if o in oa) / tot
+            no[t] = off[t] * (lg / opp_d) ** alpha if opp_d else off[t]
+            nd[t] = dfn[t] * (lg / opp_o) ** alpha if opp_o else dfn[t]
+        oa, da = no, nd
+    return oa, da
+
+def pair_weights(toi, sits=("1551",)):
+    w = {}
+    for _, r in toi[toi.sit.isin(sits)].groupby(["home", "away"]).sec.sum().reset_index().iterrows():
+        w.setdefault(r.home, {}); w.setdefault(r.away, {})
+        w[r.home][r.away] = w[r.home].get(r.away, 0) + r.sec; w[r.away][r.home] = w[r.away].get(r.home, 0) + r.sec
+    return w
+
 def pct(vals, hib):
     s = sorted(vals.items(), key=lambda kv: kv[1], reverse=not hib)
     return {k: round(100 * i / (len(s) - 1)) for i, (k, _) in enumerate(s)}
@@ -151,6 +176,36 @@ def metrics(df, toi, pens, goalie_rows):
         for tm, v in pct({tm: T[tm]["o"][k] for tm in T}, True).items(): T[tm].setdefault("op", {})[k] = v
     for k in ["vol", "qual", "hd", "reb", "st", "pen"]:
         for tm, v in pct({tm: T[tm]["d"][k] for tm in T}, False).items(): T[tm].setdefault("dp", {})[k] = v
+    # opponent-adjusted versions of the rate spokes (radar toggle)
+    w55, wst = pair_weights(toi), pair_weights(toi, ("1451", "1541"))
+    for k, w in (("vol", w55), ("qual", w55), ("hd", w55), ("reb", w55), ("st", wst)):
+        oa, da = opp_adjust({t: T[t]["o"][k] for t in T}, {t: T[t]["d"][k] for t in T}, w, alpha=0.5)
+        for t in T:
+            T[t].setdefault("oa", {})[k] = round(oa[t], 3); T[t].setdefault("da", {})[k] = round(da[t], 3)
+        for t, v in pct(oa, True).items(): T[t].setdefault("oap", {})[k] = v
+        for t, v in pct(da, False).items(): T[t].setdefault("dap", {})[k] = v
+    for t in T:
+        for k in ("fin", "pen"):
+            T[t]["oa"][k] = T[t]["o"][k]; T[t]["oap"][k] = T[t]["op"][k]
+        T[t]["da"]["pen"] = T[t]["d"]["pen"]; T[t]["dap"]["pen"] = T[t]["dp"]["pen"]
+        T[t]["axgpct_oa"] = round(100 * T[t]["oa"]["qual"] / (T[t]["oa"]["qual"] + T[t]["da"]["qual"]), 1)
+    # home / road splits (raw: no venue adjustment, since venue is the point)
+    games = toi[["game", "home", "away"]].drop_duplicates()
+    ppv = df[(df.own_sk == 5) & (df.opp_sk == 4) & (df.opp_g == 1) & (df.own_g == 1)]
+    for t in T:
+        T[t]["ha"] = {}
+        for v, h in (("home", 1), ("road", 0)):
+            col = "home" if h else "away"
+            gp = int((games[col] == t).sum())
+            sec55 = float(toi[(toi.sit == "1551") & (toi[col] == t)].sec.sum())
+            secpp = float(toi[(toi.sit == ("1451" if h else "1541")) & (toi[col] == t)].sec.sum())
+            ef, ea = e[(e.team == t) & (e.ishome == h)], e[(e.opp == t) & (e.ishome == 1 - h)]
+            gf = int(df[(df.team == t) & (df.ishome == h)].goal.sum()); ga = int(df[(df.opp == t) & (df.ishome == 1 - h)].goal.sum())
+            ppx = float(ppv[(ppv.team == t) & (ppv.ishome == h)].xg.sum())
+            T[t]["ha"][v] = dict(gp=gp, gf=round(gf / gp, 2), ga=round(ga / gp, 2),
+                                 xgpct=round(100 * ef.xg.sum() / (ef.xg.sum() + ea.xg.sum()), 1),
+                                 xgf=round(ef.xg.sum() / sec55 * 3600, 2), xga=round(ea.xg.sum() / sec55 * 3600, 2),
+                                 pp=round(ppx / secpp * 3600, 2) if secpp else None, pace=round((len(ef) + len(ea)) / sec55 * 3600, 1))
     gx = df[(df.opp_g == 1) & df.goalie.notna() & df.ev.isin(UNB)].groupby("goalie").agg(xga=("xg", "sum"), ga=("goal", "sum"))
     G = []
     for r_ in goalie_rows:
@@ -188,7 +243,7 @@ def run(season, games_sched, goalie_rows, out, odds=None):
     days = sorted({g["date"] for g in upcoming})[:3]
     data = dict(season=season, asof=str(df.date.max()), games_counted=int(df.game.nunique()),
                 generated=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
-                teams=T, goalies=G, league=dict(pace=round(float(np.mean([t["s"]["pace"] for t in T.values()])), 1)), games=[g for g in upcoming if g["date"] in days])
+                teams=T, goalies=G, league=dict(pace=round(float(np.mean([t["s"]["pace"] for t in T.values()])), 1), home_xg=round(float(100 * df[df.ev5 & (df.ishome == 1)].xg.sum() / df[df.ev5].xg.sum()), 1)), games=[g for g in upcoming if g["date"] in days])
     # sanity checks before publishing
     assert len(T) == 32, f"expected 32 teams, got {len(T)}"
     assert sum(t["gd"] for t in T.values()) == 0, "goal differential does not net to zero"

@@ -29,6 +29,7 @@ button{cursor:pointer}.sw{display:inline-block;width:12px;height:12px;border-rad
 .games{display:flex;gap:8px;overflow-x:auto;margin:4px 0 22px;padding-bottom:6px;border-bottom:1px solid #22324d}.games button{flex:none;min-height:40px;font-size:14px;background:#1a2a45;border-color:#2c3e5c}.games button[aria-pressed=true]{background:#eef3f9;color:#0c1a2e}.games span{flex:none;align-self:center;font-size:13px;color:#9fb0c5;margin:0 2px 0 8px}
 .tile{background:#14223a;border-radius:10px;padding:12px 14px}.tile b{display:block;font-size:13px;color:#9fb0c5;font-weight:500}
 .num{font-size:28px}.nv{display:inline-block;white-space:nowrap;margin-right:14px}.tile small{color:#9fb0c5;font-size:13px}
+.tog{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}.tog button{background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:15px}.tog button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tog .note{margin-left:6px}
 .radars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 .card h2 span{white-space:nowrap}.sub{color:var(--mute);font-size:14px;margin:0 0 6px}
@@ -43,6 +44,7 @@ button{cursor:pointer}.sw{display:inline-block;width:12px;height:12px;border-rad
 .track .dot{position:absolute;top:7px;width:17px;height:17px;margin-left:-8.5px;border-radius:50%;border:2px solid var(--card)}
 .ends{grid-column:2;display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin-top:-6px}
 @media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr)}.ends{grid-column:1;flex-wrap:wrap}.ends span:nth-child(2){order:3;width:100%;text-align:center;color:var(--ink)}}
+.ha th.on,.ha td.on{background:color-mix(in srgb,var(--line) 55%,transparent);font-weight:600}.ha th{white-space:nowrap}@media(max-width:600px){.ha th:not(.on):not(:first-child),.ha td:not(.on):not(:first-child){display:none}}
 .edges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
 .row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.2em;gap:10px;align-items:center;font-size:14px;padding:5px 0}
 .bar{position:relative;height:14px;background:var(--grid);border-radius:4px}.bar i{position:absolute;top:0;bottom:0;border-radius:4px}.bar:after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mute)}
@@ -67,12 +69,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <div class="score" id="score"></div>
 </div></header>
 <main class="band"><div class="wrap">
+<div class="tog" role="group" aria-label="Radar ratings"><button type="button" id="tRaw" aria-pressed="true">Raw ratings</button><button type="button" id="tAdj" aria-pressed="false">Opponent-adjusted</button><span class="note" id="tNote">As played: no adjustment for opponents faced.</span></div>
 <div class="radars">
 <section class="card"><h2 id="h1"></h2><p class="sub">Attack percentile vs defense percentile</p><div class="legend" id="l1"></div><div class="fig" id="f1"><svg></svg><div class="tip"></div></div></section>
 <section class="card"><h2 id="h2"></h2><p class="sub">Attack percentile vs defense percentile</p><div class="legend" id="l2"></div><div class="fig" id="f2"><svg></svg><div class="tip"></div></div></section>
 </div>
 <section class="card style"><h2>What kind of game?</h2><p class="sub">Style, not strength: each dot is a team's league percentile on a scale with no good or bad end. 5-on-5 only.</p><div class="legend" id="sl"></div><p class="sline" id="pace"></p><div id="srows"></div></section>
 <section class="card style"><h2>Schedule so far</h2><p class="sub">Average opponent faced, each opponent rated on its games against everyone else (5v5, score-adjusted xG). 100 = toughest schedule. NHL schedules even out over a season, so small gaps matter.</p><div class="legend" id="sosl"></div><p class="sline" id="sosline"></p><div id="sosrows"></div></section>
+<section class="card style"><h2>Home and road</h2><p class="sub" id="hasub"></p><div class="scroll"><table id="hatbl" class="ha"></table></div></section>
 <div class="edges">
 <section class="card"><h2 id="e1h"></h2><p class="sub">Percentile gap between attack and defense, labeled with whoever holds the edge (within 10 = even).</p><div id="e1"></div></section>
 <section class="card"><h2 id="e2h"></h2><p class="sub">Percentile gap between attack and defense, labeled with whoever holds the edge (within 10 = even).</p><div id="e2"></div></section>
@@ -88,6 +92,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <li><b>PP vs PK</b> – 5-on-4 xG for per 60 against the opponent's 4-on-5 xG against per 60.</li>
 <li><b>Finishing vs goalie</b> – the attack's goals minus xG per 60 (all situations) against the chosen goalie's goals saved above expected (GSAx) per 60.</li>
 <li><b>Style strip</b> – pace is total 5v5 shot attempts per 60 by both teams; shot selection is xG per unblocked attempt (for and against); rush reliance is the share of xG from rush chances. Pace and shot selection are among the most stable things a team does (odd- vs even-game r ≈ 0.8, 2022-26); rush reliance is moderately stable (r ≈ 0.45). Projected game pace adds each team’s pace above or below league average.</li>
+<li><b>Opponent-adjusted toggle</b> – each team's 5v5 and power-play rates are scaled for the defenses and offenses it has faced, iterating so opponents are adjusted too. In a 2022-26 backtest a full adjustment made early-season ratings less predictive (it amplifies noise in opponents' small samples), while a half-strength adjustment was slightly better than none through 25 games (r 0.676 vs 0.666) and no better by midseason. The toggle uses half strength.</li>
+<li><b>Home and road</b> – raw splits by venue (no venue adjustment). Small samples: about 13 games each way at this point of the season.</li>
 <li><b>Schedule so far</b> – the average opponent each team has faced: overall (opponent adjusted 5v5 xG share), offenses faced (opponent xG for per 60) and defenses faced (opponent xG against per 60). Each opponent is rated leaving out its games against the team being measured. The radar is not yet adjusted for schedule, so a team with an easy schedule may look a little better than it is.</li>
 <li><b>Penalties</b> – minor and major penalties drawn per 60 vs the opponent's penalties taken per 60 (fewer taken = higher percentile).</li>
 </ul></details>
@@ -122,8 +128,10 @@ const DDESC={vol:"Attempts against/60",qual:"xGA/60",hd:"HD xGA/60",reb:"Rebound
 const fmt=(k,v)=>k==="vol"?v.toFixed(1):(k==="fin"?(v>0?"+":"")+v.toFixed(2):v.toFixed(2));
 const G={};
 const gl=t=>GOAL.filter(g=>g.team===t).sort((x,y)=>y.gs-x.gs||y.toi-x.toi);
-const dv=(t,k)=>k==="fin"?(G[t]?G[t].g60:0):D[t].d[k];
-const dp=(t,k)=>k==="fin"?(G[t]?G[t].pctl:50):D[t].dp[k];
+let ADJ=false;
+const ov=(t,k)=>ADJ?D[t].oa[k]:D[t].o[k];const opc=(t,k)=>ADJ?D[t].oap[k]:D[t].op[k];
+const dv=(t,k)=>k==="fin"?(G[t]?G[t].g60:0):(ADJ?D[t].da[k]:D[t].d[k]);
+const dp=(t,k)=>k==="fin"?(G[t]?G[t].pctl:50):(ADJ?D[t].dap[k]:D[t].dp[k]);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const teams=Object.keys(D).sort((x,y)=>NAMES[x].localeCompare(NAMES[y]));
 const PRE=document.body.dataset;let A=PRE.a||(ALL.games[0]||{}).a||"CAR",B=PRE.h||(ALL.games[0]||{}).h||"NJD";
@@ -139,22 +147,22 @@ function radar(id,att,def,ca,cd){
     let h=[25,50,75,100].map(p=>`<polygon points="${ring(p)}" fill="none" stroke="var(--grid)" stroke-width="1"/>`).join("");
     h+=K.map((_,i)=>{const[x,y]=pt(i,100);return`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--grid)"/>`}).join("");
     h+=`<text x="${cx+4}" y="${cy-R*.5-3}" font-size="11" fill="var(--mute)">50</text>`;
-    const poly=(t,side,col,op)=>`<polygon points="${K.map((k,i)=>pt(i,Math.max(side==="o"?D[t].op[k]:dp(t,k),3)).join(",")).join(" ")}" fill="${col}" fill-opacity="${op}" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+    const poly=(t,side,col,op)=>`<polygon points="${K.map((k,i)=>pt(i,Math.max(side==="o"?opc(t,k):dp(t,k),3)).join(",")).join(" ")}" fill="${col}" fill-opacity="${op}" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
     h+=poly(def,"d",cd,.16)+poly(att,"o",ca,.2);
     h+=K.map((k,i)=>{const[x,y]=pt(i,100),c=Math.cos(ang(i)),dx=c>.25?8:c<-.25?-8:0,dy=Math.sin(ang(i))>.5?16:Math.sin(ang(i))<-.5?-8:4,anc=c>.25?"start":c<-.25?"end":"middle";
       return`<text x="${x+dx}" y="${y+dy}" text-anchor="${anc}" font-size="13" font-weight="600" fill="var(--ink)">${small?SHORT[k]:(k==="fin"?"Finish vs goalie":LAB[k])}</text>`}).join("");
-    const dot=(t,side,col)=>K.map((k,i)=>{const[x,y]=pt(i,Math.max(side==="o"?D[t].op[k]:dp(t,k),3));return`<circle cx="${x}" cy="${y}" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2"/><circle class="hit" data-t="${t}" data-s="${side}" data-k="${k}" cx="${x}" cy="${y}" r="13" fill="transparent"/>`}).join("");
+    const dot=(t,side,col)=>K.map((k,i)=>{const[x,y]=pt(i,Math.max(side==="o"?opc(t,k):dp(t,k),3));return`<circle cx="${x}" cy="${y}" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2"/><circle class="hit" data-t="${t}" data-s="${side}" data-k="${k}" cx="${x}" cy="${y}" r="13" fill="transparent"/>`}).join("");
     h+=dot(def,"d",cd)+dot(att,"o",ca);
     s.innerHTML=h;
     s.querySelectorAll(".hit").forEach(c=>{
-      c.addEventListener("mouseenter",()=>{const t=c.dataset.t,sd=c.dataset.s,k=c.dataset.k;const who=(sd==="d"&&k==="fin"&&G[t])?G[t].name:NAMES[t];tip.textContent=`${who} · ${(sd==="o"?ODESC:DDESC)[k]}: ${fmt(k,sd==="o"?D[t].o[k]:dv(t,k))} (${sd==="o"?D[t].op[k]:dp(t,k)} pctl)`;tip.style.left=Math.min(Math.max(+c.getAttribute("cx")-90,0),W-200)+"px";tip.style.top=(+c.getAttribute("cy")-36)+"px";tip.style.opacity=1});
+      c.addEventListener("mouseenter",()=>{const t=c.dataset.t,sd=c.dataset.s,k=c.dataset.k;const who=(sd==="d"&&k==="fin"&&G[t])?G[t].name:NAMES[t];tip.textContent=`${who} · ${(sd==="o"?ODESC:DDESC)[k]}: ${fmt(k,sd==="o"?ov(t,k):dv(t,k))} (${sd==="o"?opc(t,k):dp(t,k)} pctl)`;tip.style.left=Math.min(Math.max(+c.getAttribute("cx")-90,0),W-200)+"px";tip.style.top=(+c.getAttribute("cy")-36)+"px";tip.style.opacity=1});
       c.addEventListener("mouseleave",()=>{tip.style.opacity=0});
     });
   };
   draw();return draw;
 }
 function edges(el,att,def,ca,cd){
-  document.getElementById(el).innerHTML=K.map(k=>{const e=D[att].op[k]-dp(def,k),w=Math.abs(e)/2,left=e>=0?50:50-w,col=e>=0?ca:cd;
+  document.getElementById(el).innerHTML=K.map(k=>{const e=opc(att,k)-dp(def,k),w=Math.abs(e)/2,left=e>=0?50:50-w,col=e>=0?ca:cd;
     const who=Math.abs(e)<10?"Even":(e>0?att:def);
     return`<div class="row"><span>${LAB[k]}</span><div class="bar" role="img" aria-label="${esc(LAB[k])} edge ${e}"><i style="left:${left}%;width:${w}%;background:${col}"></i></div><span class="v">${who==="Even"?"Even":who+" +"+Math.abs(e)}</span></div>`}).join("");
 }
@@ -190,7 +198,7 @@ function render(){
   document.getElementById("e2h").textContent=`Where ${B} can attack ${A}`;
   const tile=(lab,a,b,u="")=>`<div class="tile"><b>${lab}</b><span class="nv"><span class="num">${a}${u}</span> <small>${esc(A)}</small></span><span class="nv"><span class="num">${b}${u}</span> <small>${esc(B)}</small></span></div>`;
   const sg=v=>(v>0?"+":"")+v;
-  document.getElementById("score").innerHTML=tile("Adj. 5v5 xG share",D[A].axgpct,D[B].axgpct,"%")+tile("5v5 shot share",D[A].cfpct,D[B].cfpct,"%")+tile("Goal differential",sg(D[A].gd),sg(D[B].gd))+tile("Games played",D[A].gp,D[B].gp);
+  document.getElementById("score").innerHTML=tile(ADJ?"5v5 xG share, opp.-adjusted":"Adj. 5v5 xG share",ADJ?D[A].axgpct_oa:D[A].axgpct,ADJ?D[B].axgpct_oa:D[B].axgpct,"%")+tile("5v5 shot share",D[A].cfpct,D[B].cfpct,"%")+tile("Goal differential",sg(D[A].gd),sg(D[B].gd))+tile("Games played",D[A].gp,D[B].gp);
   figs[0]=radar("f1",A,B,"var(--a)","var(--b)");figs[1]=radar("f2",B,A,"var(--b)","var(--a)");
   roA.observe(document.querySelector("#f1 svg"));roB.observe(document.querySelector("#f2 svg"));
   {const S=[["pace","Pace","both teams' attempts/60","Tight-checking","Wide-open",v=>v.toFixed(1)+" att/60"],
@@ -214,12 +222,23 @@ function render(){
    document.getElementById("sosrows").innerHTML=R.map(([k,lab,sub,lo,hi,f])=>{const pa=D[A].sosp[k],pb=D[B].sosp[k],close=Math.abs(pa-pb)<5;
      const dot=(t,p,c,off)=>`<span class="dot" style="left:${p}%;background:var(--${c});${off?"top:"+off+"px":""}" title="${esc(NAMES[t])}: ${f(D[t].sos[k])} (${p} pctl)"></span>`;
      return`<div class="srow"><div class="lab">${lab}<small>${sub}</small></div><div class="track" role="img" aria-label="${esc(lab)}: ${esc(A)} ${pa} percentile, ${esc(B)} ${pb} percentile"><span class="mid"></span>${dot(B,pb,"b",close?13:0)}${dot(A,pa,"a",close?1:0)}</div><div class="ends"><span>${lo}</span><span>${A} ${f(D[A].sos[k])} · ${B} ${f(D[B].sos[k])}</span><span>${hi}</span></div></div>`}).join("");}
+  {const H=[["gp","Games",v=>v],["gf","Goals for / game",v=>v.toFixed(2)],["ga","Goals against / game",v=>v.toFixed(2)],
+     ["xgpct","5v5 xG share",v=>v.toFixed(1)+"%"],["xgf","5v5 xG for / 60",v=>v.toFixed(2)],["xga","5v5 xG against / 60",v=>v.toFixed(2)],
+     ["pp","Power-play xG / 60",v=>v==null?"–":v.toFixed(2)],["pace","Pace (attempts / 60)",v=>v.toFixed(1)]];
+   const cols=[[A,"road",true],[A,"home",false],[B,"home",true],[B,"road",false]];
+   document.getElementById("hasub").textContent=`In this game ${A} is on the road and ${B} is at home, so those columns are highlighted. Raw 5v5 numbers with no venue adjustment. League-wide, home teams get ${ALL.league.home_xg}% of 5v5 expected goals. With roughly 13 games per split, treat gaps under about 5 points of xG share as noise.`;
+   document.getElementById("hatbl").innerHTML=`<thead><tr><th></th>${cols.map(([t,v,on])=>`<th class="${on?"on":""}">${esc(t)} ${v==="home"?"at home":"on road"}</th>`).join("")}</tr></thead><tbody>`+
+     H.map(([k,lab,f])=>`<tr><td>${lab}</td>${cols.map(([t,v,on])=>`<td class="${on?"on":""}">${f(D[t].ha[v][k])}</td>`).join("")}</tr>`).join("")+"</tbody>";}
   edges("e1",A,B,"var(--a)","var(--b)");edges("e2",B,A,"var(--b)","var(--a)");
-  const r=(t,sd,k)=>`${fmt(k,sd==="o"?D[t].o[k]:dv(t,k))} <span class="note">(${sd==="o"?D[t].op[k]:dp(t,k)})</span>`;
+  const r=(t,sd,k)=>`${fmt(k,sd==="o"?ov(t,k):dv(t,k))} <span class="note">(${sd==="o"?opc(t,k):dp(t,k)})</span>`;
   document.getElementById("tbl").innerHTML=`<thead><tr><th>Category</th><th>${esc(A)} attack</th><th>${esc(B)} defense</th><th>${esc(B)} attack</th><th>${esc(A)} defense</th></tr></thead><tbody>`+
     K.map(k=>`<tr><td>${LAB[k]}</td><td>${r(A,"o",k)}</td><td>${r(B,"d",k)}</td><td>${r(B,"o",k)}</td><td>${r(A,"d",k)}</td></tr>`).join("")+"</tbody>";
   const h=`#${A.toLowerCase()}-${B.toLowerCase()}`;if(location.hash!==h)history.replaceState(null,"",h);
 }
+const tR=document.getElementById("tRaw"),tA=document.getElementById("tAdj");
+const setAdj=v=>{ADJ=v;tR.setAttribute("aria-pressed",String(!v));tA.setAttribute("aria-pressed",String(v));
+  document.getElementById("tNote").textContent=v?"Half-strength adjustment for opponents faced (the setting that backtested best). Finishing, goalie and penalties are unadjusted.":"As played: no adjustment for opponents faced.";render()};
+tR.addEventListener("click",()=>setAdj(false));tA.addEventListener("click",()=>setAdj(true));
 window.addEventListener("hashchange",()=>{fromHash();render()});
 render();
 
