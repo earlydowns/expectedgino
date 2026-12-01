@@ -82,6 +82,7 @@ def add_xg(df):
     unb = df.ev.isin(UNB)
     df["xg"] = np.where(unb & (df.opp_g == 1), 1 / (1 + np.exp(-z)), 0.0)
     df["reb"] = X.rebound.values
+    df["rush"] = X.rush.values
     df["ev5"] = (df.own_sk == 5) & (df.opp_sk == 5) & (df.opp_g == 1) & (df.own_g == 1)
     df["hsd"] = np.where(df.ishome == 1, df.sd, -df.sd).clip(-3, 3)
     return df
@@ -118,6 +119,14 @@ def metrics(df, toi, pens, goalie_rows):
                             st=r(ppf.get(tm, 0), tpp[tm]), fin=r(nen.g[tm] - nen.x[tm], tall[tm]), pen=r(drawn.get(tm, 0), tall[tm])),
                      d=dict(vol=r(A.acf[tm], t55[tm]), qual=r(A.axg[tm], t55[tm]), hd=r(A.hd[tm], t55[tm]), reb=r(A.rb[tm], t55[tm]),
                             st=r(ppa.get(tm, 0), tpk[tm]), pen=r(taken.get(tm, 0), tall[tm])))
+    # style: pace, shot selection, rush reliance (5v5). Descriptive, not good/bad.
+    u = e[e.ev.isin(UNB)]
+    for tm in T:
+        f, a_ = e[e.team == tm], e[e.opp == tm]; uf, ua = u[u.team == tm], u[u.opp == tm]; m = float(t55[tm]) / 3600
+        T[tm]["s"] = dict(pace=round((len(f) + len(a_)) / m, 1), selF=round(float(uf.xg.mean()), 4), selA=round(float(ua.xg.mean()), 4),
+                          rush=round(float(uf.xg[uf.rush == 1].sum() / uf.xg.sum()), 3), rushA=round(float(ua.xg[ua.rush == 1].sum() / ua.xg.sum()), 3))
+    for k in ["pace", "selF", "selA", "rush", "rushA"]:
+        for tm, v in pct({tm: T[tm]["s"][k] for tm in T}, True).items(): T[tm].setdefault("sp", {})[k] = v
     for k in ["vol", "qual", "hd", "reb", "st", "fin", "pen"]:
         for tm, v in pct({tm: T[tm]["o"][k] for tm in T}, True).items(): T[tm].setdefault("op", {})[k] = v
     for k in ["vol", "qual", "hd", "reb", "st", "pen"]:
@@ -145,7 +154,7 @@ def run(season, games_sched, goalie_rows, out):
     days = sorted({g["date"] for g in upcoming})[:3]
     data = dict(season=season, asof=str(df.date.max()), games_counted=int(df.game.nunique()),
                 generated=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
-                teams=T, goalies=G, games=[g for g in upcoming if g["date"] in days])
+                teams=T, goalies=G, league=dict(pace=round(float(np.mean([t["s"]["pace"] for t in T.values()])), 1)), games=[g for g in upcoming if g["date"] in days])
     # sanity checks before publishing
     assert len(T) == 32, f"expected 32 teams, got {len(T)}"
     assert sum(t["gd"] for t in T.values()) == 0, "goal differential does not net to zero"
