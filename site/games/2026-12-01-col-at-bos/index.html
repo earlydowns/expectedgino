@@ -20,6 +20,7 @@ header.band{background:var(--rink);color:#eef3f9;padding-bottom:28px}
 .odds{font-size:15px;color:#d7e1ec;margin:10px 0 0;max-width:none}.odds b{color:#fff;font-weight:600}.odds .src{color:#8fa1b6;font-size:13px}
 header p{color:#b4c2d3;margin:8px 0 0;max-width:68ch}
 .pick{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:20px}
+.gnote{flex-basis:100%;margin:0;font-size:13px;color:#9fb0c5}
 .side{display:grid;gap:8px;flex:1 1 260px;max-width:380px}.side select{width:100%}
 .pick label{display:grid;gap:4px;font-size:14px;color:#b4c2d3}
 select,button{font:600 16px Barlow,sans-serif;min-height:44px;border-radius:8px;border:1px solid #33435c;background:#14223a;color:#fff;padding:0 12px}
@@ -65,6 +66,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <div class="pick">
 <div class="side"><label><span id="gaL">Road goalie</span><select id="ga"></select></label></div>
 <div class="side"><label><span id="gbL">Home goalie</span><select id="gb"></select></label></div>
+<p class="gnote" id="gnote"></p>
 </div>
 <div class="score" id="score"></div>
 </div></header>
@@ -95,6 +97,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <li><b>Opponent-adjusted toggle</b> – each team's 5v5 and power-play rates are scaled for the defenses and offenses it has faced, iterating so opponents are adjusted too. In a 2022-26 backtest a full adjustment made early-season ratings less predictive (it amplifies noise in opponents' small samples), while a half-strength adjustment was slightly better than none through 25 games (r 0.676 vs 0.666) and no better by midseason. The toggle uses half strength.</li>
 <li><b>Home and road</b> – raw splits by venue (no venue adjustment). Small samples: about 13 games each way at this point of the season.</li>
 <li><b>Schedule so far</b> – the average opponent each team has faced: overall (opponent adjusted 5v5 xG share), offenses faced (opponent xG for per 60) and defenses faced (opponent xG against per 60). Each opponent is rated leaving out its games against the team being measured. The radar is not yet adjusted for schedule, so a team with an easy schedule may look a little better than it is.</li>
+<li><b>Projected starters</b> – a logistic model of who starts, using each goalie's share of the team's last 10 and season starts, whether he started the night before on a back-to-back, rest and a bad last start. On the held-out 2025-26 season its top pick was right 73.8% of the time (vs 64.0% for "most starts so far") and 90.8% on the second night of back-to-backs (vs 40.2%), with calibrated probabilities. The goalie pickers default to the likeliest starter.</li>
 <li><b>Penalties</b> – minor and major penalties drawn per 60 vs the opponent's penalties taken per 60 (fewer taken = higher percentile).</li>
 </ul></details>
 <details><summary>The expected-goals model and how it was tested</summary><ul>
@@ -116,7 +119,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 </section>
 </div></main>
 <script>
-fetch("/data/nhl.json?v=20261202T0333+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
+fetch("/data/nhl.json?v=20261202T0357+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
 
 const ALL=window.__NHL__;const D=ALL.teams;const GOAL=ALL.goalies;
 const NAMES={ANA:"Anaheim Ducks",BOS:"Boston Bruins",BUF:"Buffalo Sabres",CAR:"Carolina Hurricanes",CBJ:"Columbus Blue Jackets",CGY:"Calgary Flames",CHI:"Chicago Blackhawks",COL:"Colorado Avalanche",DAL:"Dallas Stars",DET:"Detroit Red Wings",EDM:"Edmonton Oilers",FLA:"Florida Panthers",LAK:"Los Angeles Kings",MIN:"Minnesota Wild",MTL:"Montreal Canadiens",NJD:"New Jersey Devils",NSH:"Nashville Predators",NYI:"New York Islanders",NYR:"New York Rangers",OTT:"Ottawa Senators",PHI:"Philadelphia Flyers",PIT:"Pittsburgh Penguins",SEA:"Seattle Kraken",SJS:"San Jose Sharks",STL:"St. Louis Blues",TBL:"Tampa Bay Lightning",TOR:"Toronto Maple Leafs",UTA:"Utah Mammoth",VAN:"Vancouver Canucks",VGK:"Vegas Golden Knights",WPG:"Winnipeg Jets",WSH:"Washington Capitals"};
@@ -168,9 +171,17 @@ function edges(el,att,def,ca,cd){
 }
 const roA=new ResizeObserver(()=>figs[0]&&figs[0]()),roB=new ResizeObserver(()=>figs[1]&&figs[1]());
 const gaS=document.getElementById("ga"),gbS=document.getElementById("gb");
-function fillG(sel,t){const L=gl(t);if(!G[t]||G[t].team!==t)G[t]=L[0];sel.innerHTML=L.map(g=>`<option value="${g.id}">${esc(g.name)} (${g.gp} GP, ${g.gsax>0?"+":""}${g.gsax} GSAx)</option>`).join("");if(G[t])sel.value=G[t].id}
-gaS.addEventListener("change",()=>{G[A]=GOAL.find(g=>g.id==gaS.value);render()});
-gbS.addEventListener("change",()=>{G[B]=GOAL.find(g=>g.id==gbS.value);render()});
+const MAN={};
+const curGame=()=>ALL.games.find(x=>x.a===A&&x.h===B);
+const probs=t=>{const g=curGame();const L=g&&g.starters?(g.starters[t===A?"a":"h"]||[]):[];return L};
+function fillG(sel,t){const P=probs(t),pm=Object.fromEntries(P.map(x=>[x.id,x.p]));
+  const L=gl(t).slice();P.forEach(x=>{if(!L.find(g=>g.id===x.id))L.push({id:x.id,name:x.name,team:t,gp:0,gs:0,gsax:0,g60:0,pctl:50,toi:0,none:true})});
+  L.sort((x,y)=>(pm[y.id]??-1)-(pm[x.id]??-1)||y.gs-x.gs);
+  const key=A+"-"+B+"-"+t;G[t]=(MAN[key]&&L.find(g=>g.id==MAN[key]))||L[0];
+  sel.innerHTML=L.map(g=>`<option value="${g.id}">${esc(g.name)}${pm[g.id]!=null?` · ${Math.round(pm[g.id]*100)}% to start`:(P.length?" · not dressed last game":"")} · ${g.none?"no NHL games this season":(g.gsax>0?"+":"")+g.gsax+" GSAx"}</option>`).join("");
+  if(G[t])sel.value=G[t].id}
+gaS.addEventListener("change",()=>{MAN[A+"-"+B+"-"+A]=gaS.value;render()});
+gbS.addEventListener("change",()=>{MAN[A+"-"+B+"-"+B]=gbS.value;render()});
 const gamesEl=document.getElementById("games");
 function drawGames(){let last="";gamesEl.innerHTML=ALL.games.map(g=>{const dd=new Date(g.date+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});const lab=dd!==last?`<span>${dd}</span>`:"";last=dd;return`${lab}<button type="button" data-a="${g.a}" data-h="${g.h}" aria-pressed="${g.a===A&&g.h===B}">${g.a} @ ${g.h}</button>`}).join("");
   gamesEl.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{A=b.dataset.a;B=b.dataset.h;render()}))}
@@ -187,6 +198,7 @@ function drawOdds(){const el=document.getElementById("odds"),g=ALL.games.find(x=
   el.innerHTML=`${esc(t)} · ${parts.join(" · ")} <span class="src">${esc(L.partner)} via NHL.com, as of ${esc(asof)}. For information only.</span>`}
 function render(){
   fillG(gaS,A);fillG(gbS,B);drawGames();drawOdds();
+  {const pa=probs(A)[0],pb=probs(B)[0];document.getElementById("gnote").textContent=(pa||pb)?`Projected starters: ${pa?pa.name+" "+Math.round(pa.p*100)+"%":"–"}, ${pb?pb.name+" "+Math.round(pb.p*100)+"%":"–"}. Model projection, not a confirmed start; pick another goalie to see that matchup.`:"Starter projections appear for upcoming games."}
   document.getElementById("gaL").textContent=`${NAMES[A]} goalie`;document.getElementById("gbL").textContent=`${NAMES[B]} goalie`;
   document.getElementById("title").textContent=`${NAMES[A]} at ${NAMES[B]}`;
   const sw=c=>`<span class="sw" style="background:var(--${c})"></span>`;
