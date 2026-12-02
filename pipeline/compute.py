@@ -4,6 +4,7 @@ import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(__file__))
 from feats import build
 from nhl_api import ROOT, CACHE
+import starters
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHOTS = {"shot-on-goal", "goal", "missed-shot", "blocked-shot"}
 UNB = ["goal", "shot-on-goal", "missed-shot"]
@@ -241,6 +242,36 @@ def run(season, games_sched, goalie_rows, out, odds=None):
     upcoming = [dict(id=g["id"], date=g["date"], a=g["away"], h=g["home"], start=g.get("start"), line=line((odds or {}).get(g["id"]))) for g in games_sched
                 if g["date"] >= today and g["state"] not in ("OFF", "FINAL")]
     days = sorted({g["date"] for g in upcoming})[:3]
+    # projected starters: model probabilities per team, games in date order; a later game for
+    # the same team treats the likeliest earlier starter as having played
+    try:
+        smodel = json.load(open(os.path.join(HERE, "starter_model.json")))
+        H = starters.history(CACHE, season)
+        names = {g["id"]: g["name"] for g in G}
+        import nhl_api
+        def name_of(pid):
+            if pid in names: return names[pid]
+            try:
+                o = nhl_api.cached(f"{nhl_api.WEB}/player/{pid}/landing", os.path.join(CACHE, "players", f"{pid}.json"),
+                                   transform=lambda d: {"name": f"{d['firstName']['default']} {d['lastName']['default']}"})
+                names[pid] = o["name"]
+            except Exception:
+                names[pid] = f"Goalie {pid}"
+            return names[pid]
+        for g in sorted([x for x in upcoming if x["date"] in days], key=lambda x: (x["date"], x.get("start") or "")):
+            g["starters"] = {}
+            for side, tm, home in (("a", g["a"], 0), ("h", g["h"], 1)):
+                ht = H[H.team == tm]
+                if not len(ht): continue
+                cands = list(ht.iloc[-1].dressed)
+                pr = starters.predict(smodel, starters.features(ht, g["date"], home, cands))
+                g["starters"][side] = [dict(id=int(k), name=name_of(k), p=round(v, 3)) for k, v in sorted(pr.items(), key=lambda kv: -kv[1])]
+                if pr:
+                    top = max(pr, key=pr.get)
+                    H = pd.concat([H, pd.DataFrame([dict(game=g["id"], date=g["date"], team=tm, opp=g["h"] if side == "a" else g["a"],
+                                                         home=home, dressed=cands, starter=top, ga=3)])], ignore_index=True)
+    except Exception as ex:
+        print(f"  starter projections failed; continuing without ({ex})")
     data = dict(season=season, asof=str(df.date.max()), games_counted=int(df.game.nunique()),
                 generated=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
                 teams=T, goalies=G, league=dict(pace=round(float(np.mean([t["s"]["pace"] for t in T.values()])), 1), home_xg=round(float(100 * df[df.ev5 & (df.ishome == 1)].xg.sum() / df[df.ev5].xg.sum()), 1)), games=[g for g in upcoming if g["date"] in days])
