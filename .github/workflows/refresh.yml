@@ -37,3 +37,4 @@ jobs:
           git commit -m "Data refresh $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3; do git push && exit 0
             git pull --rebase -X theirs origin main || { git rebase --abort; sleep 5; }; done; exit 1
+
