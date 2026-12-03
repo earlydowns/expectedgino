@@ -22,6 +22,12 @@ plus on demand from the Actions tab (**Run workflow**). It commits `site/` and `
 Fail-soft: if the NHL API is down, stale cached copies are used. If the pipeline fails outright, the last published
 `nhl.json` is kept and the pages are rebuilt from it, so the site never goes blank.
 
+## Scheduling
+GitHub's built-in scheduler delays or skips runs, so the Cloudflare Worker (`worker/index.js`) triggers the
+refresh on Cloudflare's cron at the same three times, using the Worker secret `GITHUB_TOKEN`. That's a
+fine-grained token for this repo only, with Actions: Read and write. The GitHub schedule stays on as a backup;
+duplicate runs are harmless (one at a time, and nothing is committed when nothing changed).
+
 ## API budget
 The NHL API needs no key and publishes no limit. A typical run makes about 15–25 calls (open schedule weeks, last night's
 finals of about 8–16 games, one goalie summary), which is under 2,500 calls a month at 3 runs a day. Every run logs

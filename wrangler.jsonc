@@ -1,4 +1,18 @@
-// Cloudflare Workers static assets for expectedgino.com: serves site/ and redeploys on every push to main.
-{ "name": "expectedgino", "compatibility_date": "2025-09-01",
-  "assets": { "directory": "./site", "html_handling": "auto-trailing-slash",
-              "not_found_handling": "404-page" } }
+// Cloudflare Worker for expectedgino.com: serves site/ and redeploys on every push to main.
+// The crons (UTC) trigger the GitHub refresh workflow; see worker/index.js.
+{
+  "name": "expectedgino",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "triggers": {
+    // 4:17 AM, 11:47 AM, 4:23 PM Central (standard time). Same slots as the GitHub schedule.
+    "crons": ["17 10 * * *", "47 17 * * *", "23 22 * * *"]
+  },
+  "observability": { "enabled": true }
+}

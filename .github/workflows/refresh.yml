@@ -2,7 +2,8 @@ name: refresh
 
 on:
   schedule:
-    # Times are UTC. Odd minutes on purpose: GitHub delays or skips top-of-hour crons.
+    # Backup only. The primary trigger is the Cloudflare Worker cron (worker/index.js),
+    # because GitHub delays or drops scheduled runs. Times are UTC, odd minutes on purpose.
     - cron: "17 10 * * *"   # ~4:17 AM Central: last night's finals (West Coast games end ~1 AM CT)
     - cron: "47 17 * * *"   # ~11:47 AM Central: midday refresh (schedule, goalie stats)
     - cron: "23 22 * * *"   # ~4:23 PM Central: pre-game refresh before puck drop
