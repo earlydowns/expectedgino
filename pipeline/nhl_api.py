@@ -41,21 +41,29 @@ def _write(path, obj):
 
 def cached(url, path, max_age=None, transform=None, keep_if=None):
     """Return JSON for url, from cache when fresh. max_age=None means cache forever.
-    keep_if(obj) decides whether the response may be written to the forever-cache."""
-    if os.path.exists(path) and (max_age is None or time.time() - os.path.getmtime(path) < max_age):
-        CALLS["cache_hits"] += 1
-        return _read(path)
+    Expiring entries store their fetch time inside the file ({"_fetched": epoch, "data": ...}),
+    because a git checkout resets file modification times on every CI run.
+    keep_if(obj) decides whether the response may be written to the cache."""
+    if os.path.exists(path):
+        raw = _read(path)
+        if max_age is None:
+            CALLS["cache_hits"] += 1
+            return raw["data"] if isinstance(raw, dict) and "_fetched" in raw else raw
+        if isinstance(raw, dict) and "_fetched" in raw and time.time() - raw["_fetched"] < max_age:
+            CALLS["cache_hits"] += 1
+            return raw["data"]
     try:
         obj = _http_json(url)
     except Exception:
         if os.path.exists(path):  # fail soft: stale copy beats nothing
             print(f"  WARN using stale cache for {url}")
-            return _read(path)
+            raw = _read(path)
+            return raw["data"] if isinstance(raw, dict) and "_fetched" in raw else raw
         raise
     if transform:
         obj = transform(obj)
     if keep_if is None or keep_if(obj):
-        _write(path, obj)
+        _write(path, obj if max_age is None else {"_fetched": time.time(), "data": obj})
     return obj
 
 def log_calls(label=""):

@@ -29,6 +29,7 @@ def schedule(season, today):
         wk = None
         if os.path.exists(path):
             wk = _read(path)
+            if isinstance(wk, dict) and "_fetched" in wk: wk = wk["data"]
             finished = wk_end < today and all(g.get("gameState") in FINAL for w in wk.get("gameWeek", [])
                                               for g in w["games"] if g.get("gameType") == 2)
             if not finished:
