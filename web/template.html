@@ -46,6 +46,10 @@ button{cursor:pointer}.sw{display:inline-block;width:12px;height:12px;border-rad
 .ends{grid-column:2;display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin-top:-6px}
 @media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr)}.ends{grid-column:1;flex-wrap:wrap}.ends span:nth-child(2){order:3;width:100%;text-align:center;color:var(--ink)}}
 .ha th.on,.ha td.on{background:color-mix(in srgb,var(--line) 55%,transparent);font-weight:600}.ha th{white-space:nowrap}@media(max-width:600px){.ha th:not(.on):not(:first-child),.ha td:not(.on):not(:first-child){display:none}}
+.q{all:unset;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;min-height:32px;display:inline-flex;align-items:center}.q:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.spk{cursor:pointer}.spk:focus{outline:none}.spk:focus-visible text{fill:var(--a)}
+.sheet{position:fixed;z-index:20;left:50%;bottom:16px;transform:translateX(-50%);width:min(520px,calc(100% - 24px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px 18px 6px;box-shadow:0 10px 40px rgba(0,0,0,.28)}
+.sheet h3{margin:0 32px 6px 0;font:700 22px "Barlow Condensed",sans-serif}.sheet p{margin:0 0 10px;font-size:15px}.sheet .x{position:absolute;top:6px;right:6px;width:44px;height:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--mute);font-size:26px}
 .edges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
 .row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.2em;gap:10px;align-items:center;font-size:14px;padding:5px 0}
 .bar{position:relative;height:14px;background:var(--grid);border-radius:4px}.bar i{position:absolute;top:0;bottom:0;border-radius:4px}.bar:after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mute)}
@@ -73,8 +77,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <main class="band"><div class="wrap">
 <div class="tog" role="group" aria-label="Radar ratings"><button type="button" id="tRaw" aria-pressed="true">Raw ratings</button><button type="button" id="tAdj" aria-pressed="false">Opponent-adjusted</button><span class="note" id="tNote">As played: no adjustment for opponents faced.</span></div>
 <div class="radars">
-<section class="card"><h2 id="h1"></h2><p class="sub">Attack percentile vs defense percentile</p><div class="legend" id="l1"></div><div class="fig" id="f1"><svg></svg><div class="tip"></div></div></section>
-<section class="card"><h2 id="h2"></h2><p class="sub">Attack percentile vs defense percentile</p><div class="legend" id="l2"></div><div class="fig" id="f2"><svg></svg><div class="tip"></div></div></section>
+<section class="card"><h2 id="h1"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l1"></div><div class="fig" id="f1"><svg></svg><div class="tip"></div></div></section>
+<section class="card"><h2 id="h2"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l2"></div><div class="fig" id="f2"><svg></svg><div class="tip"></div></div></section>
 </div>
 <section class="card style"><h2>What kind of game?</h2><p class="sub">Style, not strength: each dot is a team's league percentile on a scale with no good or bad end. 5-on-5 only.</p><div class="legend" id="sl"></div><p class="sline" id="pace"></p><div id="srows"></div></section>
 <section class="card style"><h2>Schedule so far</h2><p class="sub">Average opponent faced, each opponent rated on its games against everyone else (5v5, score-adjusted xG). 100 = toughest schedule. NHL schedules even out over a season, so small gaps matter.</p><div class="legend" id="sosl"></div><p class="sline" id="sosline"></p><div id="sosrows"></div></section>
@@ -118,6 +122,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <p class="note">Follow <a href="https://x.com/expectedgino">@expectedgino</a> on X for daily matchup radars.</p>
 </section>
 </div></main>
+<div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="shT" hidden><button type="button" class="x" id="shX" aria-label="Close">×</button><h3 id="shT"></h3><p id="shA"></p><p id="shB"></p><p class="note">Percentiles: 100 = best in the NHL on that side. Where the attack's shape reaches past the defense's, the attack has the edge.</p></div>
 <script>
 fetch("/data/nhl.json?v=__VER__").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
 
@@ -128,6 +133,14 @@ const LAB={vol:"Shot volume",qual:"Chance quality",hd:"High danger",reb:"Rebound
 const SHORT={vol:"Volume",qual:"Quality",hd:"High dngr",reb:"Rebound",st:"PP/PK",fin:"Fin/GK",pen:"Penalty"};
 const ODESC={vol:"Shot attempts/60",qual:"xGF/60",hd:"HD xGF/60",reb:"Rebound xGF/60",st:"PP xGF/60",fin:"Goals − xG /60",pen:"Pen. drawn/60"};
 const DDESC={vol:"Attempts against/60",qual:"xGA/60",hd:"HD xGA/60",reb:"Rebound xGA/60",st:"PK xGA/60",fin:"Goalie GSAx/60",pen:"Pen. taken/60"};
+const DEF={
+ vol:["Shot volume","5-on-5 shot attempts (Corsi) per 60 minutes, adjusted for score and home ice.","Attack: how much a team controls the puck and shoots. Defense: how many attempts it allows (fewer = higher percentile). It shows who drives play, not how dangerous the shots are."],
+ qual:["Chance quality","5-on-5 expected goals (xG) per 60, score-and-venue adjusted. Every shot is weighted by its chance of scoring: distance, angle, shot type, rebound, rush.","The best single measure of creating and preventing chances, and the most predictive spoke (r = 0.67 for future goal share). Trust this one most."],
+ hd:["High danger","5-on-5 xG from shots with at least a 20% chance of scoring: point-blank looks, net-front rebounds, cross-slot passes.","Read it as style (who gets to the net, who protects it) more than strength. It rests on about 10% of shots, so it is noisy."],
+ reb:["Rebounds","5-on-5 xG from shots within 3 seconds of a save, by the same team.","Attack: crashing the net for second chances. Defense: clearing the crease and boxing out. Mostly a skater skill, not a goalie one."],
+ st:["PP vs PK","Power-play xG created per 60 at 5-on-4, against the opponent's xG allowed per 60 at 4-on-5.","Measures chances on special teams rather than PP% or PK%, which swing on a handful of goals."],
+ fin:["Finishing vs goalie","Attack: goals minus expected goals per 60, all situations (above zero = scoring more than the chances suggest). Defense: the selected goalie's goals saved above expected per 60.","Both swing on luck over 25-odd games. Strong chance quality with poor finishing often means a team is better than its goals show, and the reverse means it may cool off. Changing the goalie picker changes the defense side."],
+ pen:["Penalties","Attack: penalties drawn per 60. Defense: penalties taken per 60 (fewer = higher percentile).","Which side is likely to get more power plays."]};
 const fmt=(k,v)=>k==="vol"?v.toFixed(1):(k==="fin"?(v>0?"+":"")+v.toFixed(2):v.toFixed(2));
 const G={};
 const gl=t=>GOAL.filter(g=>g.team===t).sort((x,y)=>y.gs-x.gs||y.toi-x.toi);
@@ -153,21 +166,30 @@ function radar(id,att,def,ca,cd){
     const poly=(t,side,col,op)=>`<polygon points="${K.map((k,i)=>pt(i,Math.max(side==="o"?opc(t,k):dp(t,k),3)).join(",")).join(" ")}" fill="${col}" fill-opacity="${op}" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
     h+=poly(def,"d",cd,.16)+poly(att,"o",ca,.2);
     h+=K.map((k,i)=>{const[x,y]=pt(i,100),c=Math.cos(ang(i)),dx=c>.25?8:c<-.25?-8:0,dy=Math.sin(ang(i))>.5?16:Math.sin(ang(i))<-.5?-8:4,anc=c>.25?"start":c<-.25?"end":"middle";
-      return`<text x="${x+dx}" y="${y+dy}" text-anchor="${anc}" font-size="13" font-weight="600" fill="var(--ink)">${small?SHORT[k]:(k==="fin"?"Finish vs goalie":LAB[k])}</text>`}).join("");
+      const lab=small?SHORT[k]:(k==="fin"?"Finish vs goalie":LAB[k]),wd=lab.length*7.6+16,rx=anc==="start"?x+dx-6:anc==="end"?x+dx-wd+6:x+dx-wd/2;
+      return`<g class="spk" data-k="${k}" role="button" tabindex="0" aria-label="What is ${esc(LAB[k])}?"><rect x="${rx}" y="${y+dy-20}" width="${wd}" height="30" fill="transparent"/><text x="${x+dx}" y="${y+dy}" text-anchor="${anc}" font-size="13" font-weight="600" fill="var(--ink)" text-decoration="underline" text-decoration-style="dotted">${lab}</text></g>`}).join("");
     const dot=(t,side,col)=>K.map((k,i)=>{const[x,y]=pt(i,Math.max(side==="o"?opc(t,k):dp(t,k),3));return`<circle cx="${x}" cy="${y}" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2"/><circle class="hit" data-t="${t}" data-s="${side}" data-k="${k}" cx="${x}" cy="${y}" r="13" fill="transparent"/>`}).join("");
     h+=dot(def,"d",cd)+dot(att,"o",ca);
     s.innerHTML=h;
     s.querySelectorAll(".hit").forEach(c=>{
       c.addEventListener("mouseenter",()=>{const t=c.dataset.t,sd=c.dataset.s,k=c.dataset.k;const who=(sd==="d"&&k==="fin"&&G[t])?G[t].name:NAMES[t];tip.textContent=`${who} · ${(sd==="o"?ODESC:DDESC)[k]}: ${fmt(k,sd==="o"?ov(t,k):dv(t,k))} (${sd==="o"?opc(t,k):dp(t,k)} pctl)`;tip.style.left=Math.min(Math.max(+c.getAttribute("cx")-90,0),W-200)+"px";tip.style.top=(+c.getAttribute("cy")-36)+"px";tip.style.opacity=1});
       c.addEventListener("mouseleave",()=>{tip.style.opacity=0});
+      c.addEventListener("click",ev=>{ev.stopPropagation();c.dispatchEvent(new Event("mouseenter"));clearTimeout(c._t);c._t=setTimeout(()=>{tip.style.opacity=0},3500)});
     });
+    s.querySelectorAll(".spk").forEach(g=>{const go=()=>explain(g.dataset.k);g.addEventListener("click",go);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}})});
   };
   draw();return draw;
 }
+function explain(k){const d=DEF[k];if(!d)return;const sh=document.getElementById("sheet");
+  document.getElementById("shT").textContent=d[0];document.getElementById("shA").textContent=d[1];document.getElementById("shB").textContent=d[2];sh.hidden=false;document.getElementById("shX").focus()}
+document.getElementById("shX").addEventListener("click",()=>{document.getElementById("sheet").hidden=true});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.getElementById("sheet").hidden=true});
+document.addEventListener("click",e=>{const q=e.target.closest(".q");if(q){explain(q.dataset.k);return}
+  const sh=document.getElementById("sheet");if(!sh.hidden&&!sh.contains(e.target)&&!e.target.closest(".spk"))sh.hidden=true});
 function edges(el,att,def,ca,cd){
   document.getElementById(el).innerHTML=K.map(k=>{const e=opc(att,k)-dp(def,k),w=Math.abs(e)/2,left=e>=0?50:50-w,col=e>=0?ca:cd;
     const who=Math.abs(e)<10?"Even":(e>0?att:def);
-    return`<div class="row"><span>${LAB[k]}</span><div class="bar" role="img" aria-label="${esc(LAB[k])} edge ${e}"><i style="left:${left}%;width:${w}%;background:${col}"></i></div><span class="v">${who==="Even"?"Even":who+" +"+Math.abs(e)}</span></div>`}).join("");
+    return`<div class="row"><button type="button" class="q" data-k="${k}">${LAB[k]}</button><div class="bar" role="img" aria-label="${esc(LAB[k])} edge ${e}"><i style="left:${left}%;width:${w}%;background:${col}"></i></div><span class="v">${who==="Even"?"Even":who+" +"+Math.abs(e)}</span></div>`}).join("");
 }
 const roA=new ResizeObserver(()=>figs[0]&&figs[0]()),roB=new ResizeObserver(()=>figs[1]&&figs[1]());
 const gaS=document.getElementById("ga"),gbS=document.getElementById("gb");
@@ -244,7 +266,7 @@ function render(){
   edges("e1",A,B,"var(--a)","var(--b)");edges("e2",B,A,"var(--b)","var(--a)");
   const r=(t,sd,k)=>`${fmt(k,sd==="o"?ov(t,k):dv(t,k))} <span class="note">(${sd==="o"?opc(t,k):dp(t,k)})</span>`;
   document.getElementById("tbl").innerHTML=`<thead><tr><th>Category</th><th>${esc(A)} attack</th><th>${esc(B)} defense</th><th>${esc(B)} attack</th><th>${esc(A)} defense</th></tr></thead><tbody>`+
-    K.map(k=>`<tr><td>${LAB[k]}</td><td>${r(A,"o",k)}</td><td>${r(B,"d",k)}</td><td>${r(B,"o",k)}</td><td>${r(A,"d",k)}</td></tr>`).join("")+"</tbody>";
+    K.map(k=>`<tr><td><button type="button" class="q" data-k="${k}">${LAB[k]}</button></td><td>${r(A,"o",k)}</td><td>${r(B,"d",k)}</td><td>${r(B,"o",k)}</td><td>${r(A,"d",k)}</td></tr>`).join("")+"</tbody>";
   const h=`#${A.toLowerCase()}-${B.toLowerCase()}`;if(location.hash!==h)history.replaceState(null,"",h);
 }
 const tR=document.getElementById("tRaw"),tA=document.getElementById("tAdj");
