@@ -357,6 +357,17 @@ def run(season, games_sched, goalie_rows, out, odds=None):
     hrs = toi.groupby("home").sec.sum().add(toi.groupby("away").sec.sum(), fill_value=0) / 3600
     inv = pens.groupby("taken").size().add(pens.groupby("drawn").size(), fill_value=0)
     for t in T: T[t]["pinv"] = round(float(inv.get(t, 0) / hrs[t]), 2)
+    # all game states: xG for/against per game (both goalies in net, so empty-net shots excluded) and how much
+    # of each team's offense comes from the power play
+    u = df[df.ev.isin(UNB) & (df.opp_g == 1) & (df.own_g == 1)]
+    pp = u[u.own_sk > u.opp_sk]
+    xf, xa, ppx = u.groupby("team").xg.sum(), u.groupby("opp").xg.sum(), pp.groupby("team").xg.sum()
+    gfn, ppg = u.groupby("team").goal.sum(), pp.groupby("team").goal.sum()
+    for t in T:
+        n = T[t]["gp"]
+        T[t]["all"] = dict(xf=round(float(xf.get(t, 0) / n), 2), xa=round(float(xa.get(t, 0) / n), 2),
+                           ppx=round(float(100 * ppx.get(t, 0) / xf.get(t, 1)), 1), ppg=round(float(100 * ppg.get(t, 0) / max(gfn.get(t, 0), 1)), 1))
+    lg_ppx = round(float(100 * pp.xg.sum() / u.xg.sum()), 1)
     for t in T: T[t]["log"] = logs.get(t)
     today = dt.date.today().isoformat()
     upcoming = [dict(id=g["id"], date=g["date"], a=g["away"], h=g["home"], start=g.get("start"), line=line((odds or {}).get(g["id"]))) for g in games_sched
@@ -394,7 +405,7 @@ def run(season, games_sched, goalie_rows, out, odds=None):
         print(f"  starter projections failed; continuing without ({ex})")
     data = dict(season=season, asof=str(df.date.max()), games_counted=int(df.game.nunique()),
                 generated=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
-                hist=hist, teams=T, goalies=G, league=dict(pace=round(float(np.mean([t["s"]["pace"] for t in T.values()])), 1), home_xg=round(float(100 * df[df.ev5 & (df.ishome == 1)].xg.sum() / df[df.ev5].xg.sum()), 1)), games=[g for g in upcoming if g["date"] in days])
+                hist=hist, teams=T, goalies=G, league=dict(ppx=lg_ppx, pace=round(float(np.mean([t["s"]["pace"] for t in T.values()])), 1), home_xg=round(float(100 * df[df.ev5 & (df.ishome == 1)].xg.sum() / df[df.ev5].xg.sum()), 1)), games=[g for g in upcoming if g["date"] in days])
     # sanity checks before publishing
     assert len(T) == 32, f"expected 32 teams, got {len(T)}"
     assert sum(t["gd"] for t in T.values()) == 0, "goal differential does not net to zero"
