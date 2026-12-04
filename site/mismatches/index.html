@@ -266,7 +266,13 @@ function render(){
   document.getElementById("e2h").textContent=`Where ${B} can attack ${A}`;
   const tile=(lab,a,b,u="")=>`<div class="tile"><b>${lab}</b><span class="nv"><span class="num">${a}${u}</span> <small>${esc(A)}</small></span><span class="nv"><span class="num">${b}${u}</span> <small>${esc(B)}</small></span></div>`;
   const sg=v=>(v>0?"+":"")+v;
-  document.getElementById("score").innerHTML=tile(ADJ?"5v5 xG share, opp.-adjusted":"Adj. 5v5 xG share",ADJ?D[A].axgpct_oa:D[A].axgpct,ADJ?D[B].axgpct_oa:D[B].axgpct,"%")+tile("5v5 shot share",D[A].cfpct,D[B].cfpct,"%")+tile("Goal differential",sg(D[A].gd),sg(D[B].gd))+(D[A].all?`<div class="tile"><b>xG per game, all situations <small>(for–against)</small></b><span class="nv"><span class="num">${D[A].all.xf.toFixed(1)}–${D[A].all.xa.toFixed(1)}</span> <small>${esc(A)}</small></span><span class="nv"><span class="num">${D[B].all.xf.toFixed(1)}–${D[B].all.xa.toFixed(1)}</span> <small>${esc(B)}</small></span></div>`+tile(`Power-play share of xG <small>(league ${ALL.league.ppx}%)</small>`,Math.round(D[A].all.ppx),Math.round(D[B].all.ppx),"%"):"")+tile("Games played",D[A].gp,D[B].gp);
+  {const xd=t=>D[t].all?Math.round((D[t].all.xf-D[t].all.xa)*D[t].gp):null,d60=t=>(ADJ?D[t].oa.qual-D[t].da.qual:D[t].o.qual-D[t].d.qual),f2=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(2);
+   document.getElementById("score").innerHTML=tile("Goal differential",sg(D[A].gd),sg(D[B].gd))
+    +(D[A].all?tile(`xG differential <small>(all situations)</small>`,sg(xd(A)),sg(xd(B))):"")
+    +tile(`5v5 xG differential per 60 <small>(score-adj.${ADJ?", opp.-adj.":""})</small>`,f2(d60(A)),f2(d60(B)))
+    +(D[A].all?`<div class="tile"><b>xG per game, all situations <small>(for–against)</small></b><span class="nv"><span class="num">${D[A].all.xf.toFixed(1)}–${D[A].all.xa.toFixed(1)}</span> <small>${esc(A)}</small></span><span class="nv"><span class="num">${D[B].all.xf.toFixed(1)}–${D[B].all.xa.toFixed(1)}</span> <small>${esc(B)}</small></span></div>`
+      +tile(`Power-play share of xG <small>(league ${ALL.league.ppx}%)</small>`,Math.round(D[A].all.ppx),Math.round(D[B].all.ppx),"%"):"")
+    +tile("Games played",D[A].gp,D[B].gp);}
   figs[0]=radar("f1",A,B,"var(--a)","var(--b)");figs[1]=radar("f2",B,A,"var(--b)","var(--a)");
   roA.observe(document.querySelector("#f1 svg"));roB.observe(document.querySelector("#f2 svg"));
   {const S=[["pace","Pace","both teams' attempts/60","Tight-checking","Wide-open",v=>v.toFixed(1)+" att/60"],
