@@ -5,15 +5,18 @@ Qualification uses only games finished before the game's date, so a backfilled r
 way a live one is. Net luck per game = (goals for - xG for) + (xG against - goals against), shots at a
 goalie only. Bottom third of the league = underrated, top third = overrated.
 
-Type A: the underrated team also has the better xG differential per game (backtest 2023-24 to 2025-26:
-        it won 56% of 434 games).  Type B: the overrated team has the better xG differential (38% of 262).
+Only "type A" games are logged: the underrated team also has the better xG differential per game
+(backtest 2023-24 to 2025-26: it won 56% of 434 games). Tiers, by the xG-differential edge:
+  Tier 1: edge >= 0.32 xG/game and the underrated team is at home   (backtest 68.6% of 137)
+  Tier 2: edge >= 0.32 xG/game, underrated team on the road          (54.1% of 148)
+  Tier 3: edge under 0.32 xG/game                                     (47.0% of 149)
 Every row tracks the underrated side: 1-unit moneyline bet and 1-unit puck-line bet at the logged prices.
 """
 import csv, json, os, datetime as dt
 import numpy as np
 import compute
 
-COLS = ["date", "game_id", "away", "home", "type", "under", "over", "under_net_pg", "over_net_pg",
+COLS = ["date", "game_id", "away", "home", "tier", "xg_edge", "under", "over", "under_net_pg", "over_net_pg",
         "under_xgd_pg", "over_xgd_pg", "under_ml", "over_ml", "under_pl", "under_pl_price", "line_asof",
         "status", "under_goals", "over_goals", "finish", "ml_result", "ml_units", "pl_result", "pl_units"]
 
@@ -65,8 +68,10 @@ def run(df, games_sched, odds, path):
             tier = lambda t: "under" if R[t]["net"] <= lo else "over" if R[t]["net"] >= hi else None
             if {tier(a), tier(h)} != {"under", "over"}: continue
             un = a if tier(a) == "under" else h; ov = h if un == a else a
-            r = dict(date=g["date"], game_id=str(g["id"]), away=a, home=h, under=un, over=ov,
-                     type="A" if R[un]["xgd"] > R[ov]["xgd"] else "B",
+            edge = R[un]["xgd"] - R[ov]["xgd"]
+            if edge <= 0: continue   # the overrated team has the better xG differential: not tracked
+            r = dict(date=g["date"], game_id=str(g["id"]), away=a, home=h, under=un, over=ov, xg_edge=f"{edge:.2f}",
+                     tier="1" if edge >= 0.32 and un == h else "2" if edge >= 0.32 else "3",
                      under_net_pg=f"{R[un]['net']:.2f}", over_net_pg=f"{R[ov]['net']:.2f}",
                      under_xgd_pg=f"{R[un]['xgd']:.2f}", over_xgd_pg=f"{R[ov]['xgd']:.2f}", status="open")
             rows[r["game_id"]] = r
@@ -96,12 +101,12 @@ def run(df, games_sched, odds, path):
 def summary(rows):
     done = [r for r in rows if r.get("status") == "final"]
     print(f"  xG-gap tracker: {len(rows)} logged, {len(done)} settled")
-    for t in ("A", "B"):
-        d = [r for r in done if r["type"] == t]
+    for t in ("1", "2", "3"):
+        d = [r for r in done if r["tier"] == t]
         if not d: continue
         ml = sum(float(r["ml_units"]) for r in d); pl = [r for r in d if r.get("pl_units") not in (None, "")]
         w = sum(r["ml_result"] == "W" for r in d)
-        print(f"    type {t}: {w}-{len(d) - w} on the underrated side, moneyline {ml:+.2f}u (ROI {100 * ml / len(d):+.1f}%)"
+        print(f"    tier {t}: {w}-{len(d) - w} on the underrated side, moneyline {ml:+.2f}u (ROI {100 * ml / len(d):+.1f}%)"
               + (f", puck line {sum(float(r['pl_units']) for r in pl):+.2f}u over {len(pl)}" if pl else ""))
 
 if __name__ == "__main__":
@@ -116,7 +121,7 @@ if __name__ == "__main__":
     if os.path.exists(tmp): os.remove(tmp)
     rows = run(df, games, odds, tmp); os.remove(tmp)
     num = lambda v: None if v in (None, "") else float(v)
-    clean = [dict(date=r["date"], game=f"{r['away']} at {r['home']}", type=r["type"], side=r["under"], against=r["over"],
+    clean = [dict(date=r["date"], game=f"{r['away']} at {r['home']}", tier=int(r["tier"]), xg_edge=num(r["xg_edge"]), home=r["under"] == r["home"], side=r["under"], against=r["over"],
                   side_net_pg=num(r["under_net_pg"]), against_net_pg=num(r["over_net_pg"]),
                   side_xgd_pg=num(r["under_xgd_pg"]), against_xgd_pg=num(r["over_xgd_pg"]),
                   ml=num(r.get("under_ml")), pl=r.get("under_pl") or None, pl_price=num(r.get("under_pl_price")),
