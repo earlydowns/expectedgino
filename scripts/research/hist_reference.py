@@ -2,6 +2,7 @@
 
 For each of the last three completed seasons, re-run the site's own metrics on every
 game played up to the date when the median team had played N games (N = 10, 12, ... 82).
+Goalies: goals saved above expected per 100 unblocked shots, for every goalie with 5+ games by then.
 The result is, for each checkpoint and spoke, the sorted values of all 96 team-seasons
 at that same point of the season. compute.py places this season's teams in that
 distribution, so a spoke means the same thing in December as in April and in any year.
@@ -21,6 +22,7 @@ SEASONS = [int(s) for s in sys.argv[1:]] or [20232024, 20242025, 20252026]
 CKPTS = list(range(10, 83, 2))   # before ~10 games every team has home and road games; earlier dates use 10
 SIDES = ("o", "d", "oa", "da")
 ref = {str(n): {s: {} for s in SIDES} for n in CKPTS}
+for n in CKPTS: ref[str(n)]["g"] = []   # goalie GSAx per 100 unblocked shots, goalies with 5+ games
 
 for season in SEASONS:
     df, toi, pens = compute.parse(compute.load_games(season)); df = compute.add_xg(df)
@@ -40,11 +42,13 @@ for season in SEASONS:
         for s in SIDES:
             for k, v in next(iter(T.values()))[s].items():
                 ref[str(n)][s].setdefault(k, []).extend(round(T[t][s][k], 3) for t in T)
+        ref[str(n)]["g"].extend(compute.goalie_per_shot(df[df.game.isin(games)])["g100"].round(3).tolist())
     print(f"{season}: done")
 
 for n in ref:
     for s in SIDES:
         for k in ref[n][s]: ref[n][s][k] = sorted(ref[n][s][k])
+    ref[n]["g"] = sorted(ref[n]["g"])
 out = dict(seasons=SEASONS, checkpoints=CKPTS, ref=ref)
 json.dump(out, open(os.path.join(ROOT, "pipeline", "hist_ref.json"), "w"), separators=(",", ":"))
 print("wrote pipeline/hist_ref.json")

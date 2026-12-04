@@ -120,7 +120,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <details><summary>Caveats worth knowing</summary><ul>
 <li><b>Finishing and goaltending are the noisiest numbers.</b> Shooting results swing on luck over 25-ish games; goalie GSAx is steadier but still needs a big sample.</li>
 <li>No adjustment for which skaters are in the lineup.</li>
-<li><b>Two scales.</b> The default compares each team with all 96 team-seasons from the last three seasons at the same number of games played, matched because early-season numbers spread wider than full-season ones. That keeps a hot start from reading as a sure thing, and gaps between teams mean something. "This season only" ranks the 32 current teams, so 1st always shows as 100 even when 1st and 2nd are nearly tied.</li><li>On the historical scale, league-wide shifts show up in both teams at once. This season attacks (and power plays) are running a little hotter than recent years, so attack spokes sit slightly longer and defense spokes slightly shorter for everyone.</li><li>The goaltending spoke ranks the picked goalie among this season's goalies in both views.</li><li>The historical window moves forward each summer: always the three most recent completed seasons, since tactics and officiating change.</li>
+<li><b>Two scales.</b> The default compares each team with all 96 team-seasons from the last three seasons at the same number of games played, matched because early-season numbers spread wider than full-season ones. That keeps a hot start from reading as a sure thing, and gaps between teams mean something. "This season only" ranks the 32 current teams, so 1st always shows as 100 even when 1st and 2nd are nearly tied.</li><li>On the historical scale, league-wide shifts show up in both teams at once. This season attacks (and power plays) are running a little hotter than recent years, so attack spokes sit slightly longer and defense spokes slightly shorter for everyone.</li><li>The goaltending spoke uses goals saved above expected per 100 shots on the historical scale (every goalie with 5+ games at the same point, last three seasons) and per 60 minutes on "This season only".</li><li>The historical window moves forward each summer: always the three most recent completed seasons, since tactics and officiating change.</li>
 <li>Game chips show the next three days of the schedule. Team A is the road team; home ice is not added to the radar.</li>
 </ul></details>
 <p class="note" id="asof">Data: NHL public play-by-play and goalie summary. Expected goals and all derived rates are this site's own model.</p>
@@ -145,17 +145,17 @@ const DEF={
  hd:["High danger","5-on-5 xG from shots with at least a 20% chance of scoring: point-blank looks, net-front rebounds, cross-slot passes.","Read it as style (who gets to the net, who protects it) more than strength. It rests on about 10% of shots, so it is noisy."],
  reb:["Rebounds","5-on-5 xG from shots within 3 seconds of a save, by the same team.","Attack: crashing the net for second chances. Defense: clearing the crease and boxing out. Mostly a skater skill, not a goalie one."],
  st:["PP vs PK","Power-play xG created per 60 at 5-on-4, against the opponent's xG allowed per 60 at 4-on-5.","Measures chances on special teams rather than PP% or PK%, which swing on a handful of goals."],
- fin:["Finishing vs goalie","Attack: goals minus expected goals per 60, all situations (above zero = scoring more than the chances suggest). Defense: the selected goalie's goals saved above expected per 60.","Both swing on luck over 25-odd games. Strong chance quality with poor finishing often means a team is better than its goals show, and the reverse means it may cool off. Changing the goalie picker changes the defense side."],
+ fin:["Finishing vs goalie","Attack: goals minus expected goals per 60, all situations (above zero = scoring more than the chances suggest). Defense: the selected goalie's goals saved above expected. On the default historical scale it's per 100 shots faced, so it can be compared with every goalie from the last three seasons at the same point; on “This season only” it's per 60 minutes, ranked among this season's goalies.","Both swing on luck over 25-odd games. Strong chance quality with poor finishing often means a team is better than its goals show, and the reverse means it may cool off. Changing the goalie picker changes the defense side."],
  pen:["Penalties","Attack: penalties drawn per 60. Defense: penalties taken per 60 (fewer = higher percentile).","Which side is likely to get more power plays."]};
 const fmt=(k,v)=>k==="vol"?v.toFixed(1):(k==="fin"?(v>0?"+":"")+v.toFixed(2):v.toFixed(2));
 const G={};
 const gl=t=>GOAL.filter(g=>g.team===t).sort((x,y)=>y.gs-x.gs||y.toi-x.toi);
 let ADJ=false,HIST=true;
 const ov=(t,k)=>ADJ?D[t].oa[k]:D[t].o[k];const opc=(t,k)=>HIST?(ADJ?D[t].oah:D[t].oh)[k]:(ADJ?D[t].oap[k]:D[t].op[k]);
-const dv=(t,k)=>k==="fin"?(G[t]?G[t].g60:0):(ADJ?D[t].da[k]:D[t].d[k]);
-const dp=(t,k)=>k==="fin"?(G[t]?G[t].pctl:50):HIST?(ADJ?D[t].dah:D[t].dh)[k]:(ADJ?D[t].dap[k]:D[t].dp[k]);
+const dv=(t,k)=>k==="fin"?(G[t]?(HIST&&HI?G[t].g100||0:G[t].g60):0):(ADJ?D[t].da[k]:D[t].d[k]);
+const dp=(t,k)=>k==="fin"?(G[t]?(HIST&&HI?(G[t].hpctl??50):G[t].pctl):50):HIST?(ADJ?D[t].dah:D[t].dh)[k]:(ADJ?D[t].dap[k]:D[t].dp[k]);
 const HI=ALL.hist,SZ=x=>{x=String(x);return x.slice(0,4)+"-"+x.slice(6)},HSPAN=HI?`${SZ(HI.seasons[0])} to ${SZ(HI.seasons[HI.seasons.length-1])}`:"",HSTART=HI?SZ(HI.seasons[0]):"";
-const hflag=(t,sd,k)=>{if(!HIST||k==="fin"&&sd==="d")return"";const f=((D[t].hx||{})[ADJ?(sd==="o"?"oa":"da"):sd]||{})[k];return f?` · ${f==="best"?"best":"worst"} of any team at this point since ${HSTART}`:""};
+const hflag=(t,sd,k)=>{if(!HIST)return"";if(k==="fin"&&sd==="d"){const f=G[t]&&G[t].hx;return f?` · ${f} of any goalie at this point since ${HSTART}`:""}const f=((D[t].hx||{})[ADJ?(sd==="o"?"oa":"da"):sd]||{})[k];return f?` · ${f==="best"?"best":"worst"} of any team at this point since ${HSTART}`:""};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const teams=Object.keys(D).sort((x,y)=>NAMES[x].localeCompare(NAMES[y]));
 const PRE=document.body.dataset;let A=PRE.a||(ALL.games[0]||{}).a||"CAR",B=PRE.h||(ALL.games[0]||{}).h||"NJD";
@@ -205,7 +205,7 @@ const MAN={};
 const curGame=()=>ALL.games.find(x=>x.a===A&&x.h===B);
 const probs=t=>{const g=curGame();const L=g&&g.starters?(g.starters[t===A?"a":"h"]||[]):[];return L};
 function fillG(sel,t){const P=probs(t),pm=Object.fromEntries(P.map(x=>[x.id,x.p]));
-  const L=gl(t).slice();P.forEach(x=>{if(!L.find(g=>g.id===x.id))L.push({id:x.id,name:x.name,team:t,gp:0,gs:0,gsax:0,g60:0,pctl:50,toi:0,none:true})});
+  const L=gl(t).slice();P.forEach(x=>{if(!L.find(g=>g.id===x.id))L.push({id:x.id,name:x.name,team:t,gp:0,gs:0,gsax:0,g60:0,pctl:50,g100:0,hpctl:50,toi:0,none:true})});
   L.sort((x,y)=>(pm[y.id]??-1)-(pm[x.id]??-1)||y.gs-x.gs);
   const key=A+"-"+B+"-"+t;G[t]=(MAN[key]&&L.find(g=>g.id==MAN[key]))||L[0];
   sel.innerHTML=L.map(g=>`<option value="${g.id}">${esc(g.name)}${pm[g.id]!=null?` · ${Math.round(pm[g.id]*100)}% to start`:(P.length?" · not dressed last game":"")} · ${g.none?"no NHL games this season":(g.gsax>0?"+":"")+g.gsax+" GSAx"}</option>`).join("");
@@ -282,9 +282,9 @@ const setAdj=v=>{ADJ=v;tR.setAttribute("aria-pressed",String(!v));tA.setAttribut
   document.getElementById("tNote").textContent=v?"Half-strength adjustment for opponents faced (the setting that backtested best). Finishing, goalie and penalties are unadjusted.":"As played: no adjustment for opponents faced.";render()};
 tR.addEventListener("click",()=>setAdj(false));tA.addEventListener("click",()=>setAdj(true));
 const sH=document.getElementById("sHist"),sC=document.getElementById("sCur"),sN=document.getElementById("sNote");
-const setHist=v=>{HIST=v&&!!HI;sH.setAttribute("aria-pressed",String(HIST));sC.setAttribute("aria-pressed",String(!HIST));
+const setHist=v=>{HIST=v&&!!HI;DDESC.fin=HIST?"Goalie GSAx/100 shots":"Goalie GSAx/60";sH.setAttribute("aria-pressed",String(HIST));sC.setAttribute("aria-pressed",String(!HIST));
   sN.textContent=HIST?`Against every team from ${HSPAN} at the same point of the season (${HI.n} games). 100 = better than all ${HI.teams} of them.`:"Against the other 31 teams this season. 100 = best in the NHL right now.";render()};
-sH.addEventListener("click",()=>setHist(true));sC.addEventListener("click",()=>setHist(false));if(!HI){sH.hidden=true;sC.hidden=true}
+if(HI)DDESC.fin="Goalie GSAx/100 shots";sH.addEventListener("click",()=>setHist(true));sC.addEventListener("click",()=>setHist(false));if(!HI){sH.hidden=true;sC.hidden=true}
 sN.textContent=HI?`Against every team from ${HSPAN} at the same point of the season (${HI.n} games). 100 = better than all ${HI.teams} of them.`:"";
 window.addEventListener("hashchange",()=>{fromHash();render()});
 render();

@@ -234,7 +234,15 @@ def line(o):
             out["total"] = float(ou["qualifier"][1:]); out["over" if ou["qualifier"][0] == "O" else "under"] = int(ou["value"])
     return out
 
-def hist_scale(T):
+def goalie_per_shot(df, min_gp=5):
+    """Goals saved above expected per 100 unblocked shots faced (all situations, empty net excluded).
+    Needs no ice time, so it can be measured at any point of past seasons."""
+    u = df[(df.opp_g == 1) & df.goalie.notna() & df.ev.isin(UNB)]
+    g = u.groupby("goalie").agg(xga=("xg", "sum"), ga=("goal", "sum"), n=("xg", "size"), gp=("game", "nunique"))
+    g = g[g.gp >= min_gp]
+    return g.assign(g100=100 * (g.xga - g.ga) / g.n)
+
+def hist_scale(T, G=None, df=None):
     """Place each team's spokes in the historical reference: all team-seasons from the last
     three completed seasons, measured at the same number of games played. 100 = better than
     every one of them. Returns the checkpoint used and the seasons, or None if no table."""
@@ -257,13 +265,23 @@ def hist_scale(T):
                     T[t].setdefault("hx", {}).setdefault(side, {})[k] = "best"
                 elif (hib and v < ref[0]) or (not hib and v > ref[-1]):
                     T[t].setdefault("hx", {}).setdefault(side, {})[k] = "worst"
-    return dict(n=n, seasons=H["seasons"], teams=len(R["o"]["qual"]))
+    if G is not None and df is not None and R.get("g"):
+        ref = np.asarray(R["g"]); m = len(ref)
+        ps = goalie_per_shot(df, min_gp=1)
+        for g in G:
+            if g["id"] not in ps.index: continue
+            v = float(ps.g100[g["id"]]); g["g100"] = round(v, 3)
+            below = (np.searchsorted(ref, v, "left") + np.searchsorted(ref, v, "right")) / 2
+            g["hpctl"] = int(round(100 * below / m))
+            if v > ref[-1]: g["hx"] = "best"
+            elif v < ref[0]: g["hx"] = "worst"
+    return dict(n=n, seasons=H["seasons"], teams=len(R["o"]["qual"]), goalies=len(R.get("g", [])))
 
 def run(season, games_sched, goalie_rows, out, odds=None):
     df, toi, pens = parse(load_games(season))
     df = add_xg(df)
     T, G = metrics(df, toi, pens, goalie_rows)
-    hist = hist_scale(T)
+    hist = hist_scale(T, G, df)
     today = dt.date.today().isoformat()
     upcoming = [dict(id=g["id"], date=g["date"], a=g["away"], h=g["home"], start=g.get("start"), line=line((odds or {}).get(g["id"]))) for g in games_sched
                 if g["date"] >= today and g["state"] not in ("OFF", "FINAL")]
