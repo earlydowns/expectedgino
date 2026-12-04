@@ -12,6 +12,10 @@ def page(path, title, desc, preset=""):
              .replace("__VER__", ver).replace("<body__PRESET__>", f"<body{preset}>")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, "w").write(out)
+# static files (favicons, manifest) are copied as-is
+STATIC = os.path.join(ROOT, "web", "static")
+for fn in os.listdir(STATIC):
+    shutil.copy2(os.path.join(STATIC, fn), os.path.join(SITE, fn))
 # clear old game pages, then rebuild
 shutil.rmtree(os.path.join(SITE, "games"), ignore_errors=True)
 page(os.path.join(SITE, "index.html"), "Expected Gino | NHL matchup radars",
