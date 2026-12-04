@@ -1,0 +1,131 @@
+"""xG-gap tracker: log games where an underrated team (scoring/allowing goals worse than its xG says)
+meets an overrated one, with the last pre-game DraftKings prices, then settle once the game is final.
+
+Qualification uses only games finished before the game's date, so a backfilled row is decided the same
+way a live one is. Net luck per game = (goals for - xG for) + (xG against - goals against), shots at a
+goalie only. Bottom third of the league = underrated, top third = overrated.
+
+Type A: the underrated team also has the better xG differential per game (backtest 2023-24 to 2025-26:
+        it won 56% of 434 games).  Type B: the overrated team has the better xG differential (38% of 262).
+Every row tracks the underrated side: 1-unit moneyline bet and 1-unit puck-line bet at the logged prices.
+"""
+import csv, json, os, datetime as dt
+import numpy as np
+import compute
+
+COLS = ["date", "game_id", "away", "home", "type", "under", "over", "under_net_pg", "over_net_pg",
+        "under_xgd_pg", "over_xgd_pg", "under_ml", "over_ml", "under_pl", "under_pl_price", "line_asof",
+        "status", "under_goals", "over_goals", "finish", "ml_result", "ml_units", "pl_result", "pl_units"]
+
+def _units(price, won):
+    if won is None: return 0.0
+    if not won: return -1.0
+    return round(price / 100 if price > 0 else 100 / -price, 3)
+
+def _rates(df, before):
+    """Per-team net luck and xG differential per game from games before `before` (ISO date)."""
+    d = df[df.date < before]
+    ne = d[d.ev.isin(compute.UNB) & (d.opp_g == 1)]
+    gp = d.groupby("game").agg(t=("team", lambda s: set(s))).t   # teams per game via shots
+    games_by_team = {}
+    for g, ts in gp.items():
+        for t in ts: games_by_team.setdefault(t, set()).add(g)
+    o = ne.groupby("team").agg(g=("goal", "sum"), x=("xg", "sum"))
+    a = ne.groupby("opp").agg(g=("goal", "sum"), x=("xg", "sum"))
+    out = {}
+    for t, gs in games_by_team.items():
+        n = len(gs)
+        if n < 10 or t not in o.index or t not in a.index: continue
+        out[t] = dict(net=((o.g[t] - o.x[t]) + (a.x[t] - a.g[t])) / n, xgd=(o.x[t] - a.x[t]) / n)
+    return out
+
+def _line(snap):
+    ln = compute.line(snap) or {}
+    return ln
+
+def run(df, games_sched, odds, path):
+    rows = {}
+    if os.path.exists(path):
+        with open(path) as f:
+            for r in csv.DictReader(f): rows[r["game_id"]] = r
+    sched = {g["id"]: g for g in games_sched}
+    now = dt.datetime.now(dt.timezone.utc)
+    cache = {}
+    for gid, snap in odds.items():
+        g = sched.get(int(gid))
+        if not g: continue
+        r = rows.get(str(g["id"]))
+        if r is None:
+            if g["date"] not in cache: cache[g["date"]] = _rates(df, g["date"])
+            R = cache[g["date"]]
+            if len(R) < 30: continue
+            v = sorted(x["net"] for x in R.values()); lo, hi = np.quantile(v, 1 / 3), np.quantile(v, 2 / 3)
+            a, h = g["away"], g["home"]
+            if a not in R or h not in R: continue
+            tier = lambda t: "under" if R[t]["net"] <= lo else "over" if R[t]["net"] >= hi else None
+            if {tier(a), tier(h)} != {"under", "over"}: continue
+            un = a if tier(a) == "under" else h; ov = h if un == a else a
+            r = dict(date=g["date"], game_id=str(g["id"]), away=a, home=h, under=un, over=ov,
+                     type="A" if R[un]["xgd"] > R[ov]["xgd"] else "B",
+                     under_net_pg=f"{R[un]['net']:.2f}", over_net_pg=f"{R[ov]['net']:.2f}",
+                     under_xgd_pg=f"{R[un]['xgd']:.2f}", over_xgd_pg=f"{R[ov]['xgd']:.2f}", status="open")
+            rows[r["game_id"]] = r
+        # prices: keep refreshing until the game starts (the odds cache only holds pre-game snapshots)
+        if r.get("status") == "open":
+            ln = _line(snap); side = "a" if r["under"] == g["away"] else "h"; other = "h" if side == "a" else "a"
+            if side + "ml" in ln:
+                r["under_ml"], r["over_ml"] = ln.get(side + "ml"), ln.get(other + "ml")
+                if side + "pl" in ln: r["under_pl"], r["under_pl_price"] = ln[side + "pl"]
+                r["line_asof"] = ln.get("asof")
+        # settle
+        if r.get("status") == "open" and g["state"] in ("OFF", "FINAL") and g.get("as") is not None and r.get("under_ml"):
+            ug, og = (g["as"], g["hs"]) if r["under"] == g["away"] else (g["hs"], g["as"])
+            won = ug > og
+            r.update(status="final", under_goals=ug, over_goals=og, finish=g.get("lpt") or "REG",
+                     ml_result="W" if won else "L", ml_units=_units(int(r["under_ml"]), won))
+            if r.get("under_pl"):
+                spread = float(str(r["under_pl"]).replace("+", "")); cover = (ug - og) + spread > 0
+                r.update(pl_result="W" if cover else "L", pl_units=_units(int(r["under_pl_price"]), cover))
+    out = sorted(rows.values(), key=lambda r: (r["date"], r["game_id"]))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore"); w.writeheader(); w.writerows(out)
+    summary(out)
+    return out
+
+def summary(rows):
+    done = [r for r in rows if r.get("status") == "final"]
+    print(f"  xG-gap tracker: {len(rows)} logged, {len(done)} settled")
+    for t in ("A", "B"):
+        d = [r for r in done if r["type"] == t]
+        if not d: continue
+        ml = sum(float(r["ml_units"]) for r in d); pl = [r for r in d if r.get("pl_units") not in (None, "")]
+        w = sum(r["ml_result"] == "W" for r in d)
+        print(f"    type {t}: {w}-{len(d) - w} on the underrated side, moneyline {ml:+.2f}u (ROI {100 * ml / len(d):+.1f}%)"
+              + (f", puck line {sum(float(r['pl_units']) for r in pl):+.2f}u over {len(pl)}" if pl else ""))
+
+if __name__ == "__main__":
+    # python pipeline/tracker.py <season-start-year> <out.json>   (rebuilds the whole log from the repo's data)
+    import sys
+    sys.path.insert(0, os.path.dirname(__file__))
+    import fetch
+    y = int(sys.argv[1]); season = int(f"{y}{y+1}"); out = sys.argv[2]
+    games = fetch.schedule(season, dt.date.today()); odds = fetch.odds(season)
+    df, _, _ = compute.parse(compute.load_games(season)); df = compute.add_xg(df)
+    tmp = out + ".csv"
+    if os.path.exists(tmp): os.remove(tmp)
+    rows = run(df, games, odds, tmp); os.remove(tmp)
+    num = lambda v: None if v in (None, "") else float(v)
+    clean = [dict(date=r["date"], game=f"{r['away']} at {r['home']}", type=r["type"], side=r["under"], against=r["over"],
+                  side_net_pg=num(r["under_net_pg"]), against_net_pg=num(r["over_net_pg"]),
+                  side_xgd_pg=num(r["under_xgd_pg"]), against_xgd_pg=num(r["over_xgd_pg"]),
+                  ml=num(r.get("under_ml")), pl=r.get("under_pl") or None, pl_price=num(r.get("under_pl_price")),
+                  status=r["status"], score=(f"{r['under_goals']}-{r['over_goals']}" + ("" if r.get("finish") in (None, "", "REG") else " " + r["finish"])) if r["status"] == "final" else None,
+                  ml_result=r.get("ml_result") or None, ml_units=num(r.get("ml_units")),
+                  pl_result=r.get("pl_result") or None, pl_units=num(r.get("pl_units")), line_asof=r.get("line_asof"))
+             for r in rows]
+    meta = [dict(label="tracker.py", value=open(__file__).read(), type="code", lang="python"),
+            dict(label="Prices", value="DraftKings via the NHL partner feed, last pre-game snapshot"),
+            dict(label="Built", value=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"))]
+    json.dump(dict(rows=clean, meta=meta), open(out, "w"))
+    print(f"wrote {out}: {len(clean)} rows")
