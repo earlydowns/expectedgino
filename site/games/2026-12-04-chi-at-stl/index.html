@@ -73,38 +73,42 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 .mr .gap{font:700 22px "Barlow Condensed",sans-serif;text-align:right}.mr .track .span{position:absolute;top:14px;height:3px;border-radius:2px;background:var(--ink);opacity:.35}.mr .track .net{position:absolute;left:0;top:11px;height:9px;border-radius:0 5px 5px 0;background:var(--a);opacity:.8}
 .mr .track{margin:0 9px}.mml .empty{padding:14px 0;color:var(--mute)}
 @media(max-width:600px){.mr{grid-template-columns:1.6em minmax(0,1fr) 3em}.mr .track{grid-column:2/4;grid-row:2}}
+.nav{display:flex;gap:2px;margin:0 0 14px;border-bottom:1px solid #26324a}.nav a{color:#9fb0c5;text-decoration:none;font:600 16px Barlow,sans-serif;padding:8px 14px 10px;border-bottom:2px solid transparent;margin-bottom:-1px}.nav a:first-child{padding-left:0}.nav a:hover{color:#eef3f9}.nav a[aria-current=page]{color:#eef3f9;border-bottom-color:#6aabf1}
+body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{display:none!important}
 </style></head><body data-a="CHI" data-h="STL">
 <header class="band"><div class="wrap">
 <div class="top"><a class="brand" href="/" aria-label="Expected Gino home"><span><span class="bx">x</span>Gino</span> <span class="bfull">Expected Gino</span></a><a class="xh" href="https://x.com/expectedgino" rel="me noopener" target="_blank" aria-label="Expected Gino on X"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18.1h1.7L6.3 3.8H4.5l13.3 16.3Z"/></svg>@expectedgino</a></div>
-<div class="games" id="games" aria-label="Game slate"></div>
+<nav class="nav" aria-label="Sections"><a href="/" id="navG">Games</a><a href="/mismatches/" id="navM">Mismatches</a></nav>
+<div class="games gv" id="games" aria-label="Game slate"></div>
 <h1 id="title">NHL matchup radar</h1>
-<p class="odds" id="odds"></p>
-<p>Built on our own expected-goals model from NHL play-by-play. Each radar lays one team's attack over the other team's defense as percentiles. By default they're measured against the last three seasons at the same point of the year, so a long spoke means good by any recent standard, not just good this year. Where the attack's shape pokes outside the defense's shape, the attack has the edge.</p>
-<div class="pick">
+<p class="odds gv" id="odds"></p>
+<p class="mv">The most lopsided matchups on each day's schedule, by chance quality (5-on-5 expected goals per 60). Same ratings and scale as the game radars.</p>
+<p class="gv">Built on our own expected-goals model from NHL play-by-play. Each radar lays one team's attack over the other team's defense as percentiles. By default they're measured against the last three seasons at the same point of the year, so a long spoke means good by any recent standard, not just good this year. Where the attack's shape pokes outside the defense's shape, the attack has the edge.</p>
+<div class="pick gv">
 <div class="side"><label><span id="gaL">Road goalie</span><select id="ga"></select></label></div>
 <div class="side"><label><span id="gbL">Home goalie</span><select id="gb"></select></label></div>
 <p class="gnote" id="gnote"></p>
 </div>
-<div class="score" id="score"></div>
+<div class="score gv" id="score"></div>
 </div></header>
 <main class="band"><div class="wrap">
 <div class="tog" role="group" aria-label="Radar ratings"><button type="button" id="tRaw" aria-pressed="true">Raw ratings</button><button type="button" id="tAdj" aria-pressed="false">Opponent-adjusted</button><span class="note" id="tNote">As played: no adjustment for opponents faced.</span></div>
 <div class="tog" role="group" aria-label="Radar scale"><button type="button" id="sHist" aria-pressed="true">vs. last 3 seasons</button><button type="button" id="sCur" aria-pressed="false">This season only</button><span class="note" id="sNote"></span></div>
-<section class="card mm rc" id="mm"><button type="button" class="shr" data-i="mm" aria-haspopup="menu" aria-expanded="false" aria-label="Share top 5"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share top 5</button><h2>Biggest xG mismatches</h2><p class="sub">Chance quality (5-on-5 expected goals per 60) for every game on the day, on the scale set above. Tap a row to open that matchup.</p>
+<section class="card mm rc mv" id="mm"><button type="button" class="shr" data-i="mm" aria-haspopup="menu" aria-expanded="false" aria-label="Share top 5"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share top 5</button><h2>Top 10</h2><p class="sub">Tap a row to open that game's radar. Scale and adjustment follow the toggles above.</p>
 <div class="mmbar"><div class="seg" id="mmDays" role="group" aria-label="Day"></div><div class="seg" id="mmTabs" role="group" aria-label="View"><button type="button" data-v="all" aria-pressed="true">Overall</button><button type="button" data-v="o" aria-pressed="false">Attack edges</button><button type="button" data-v="d" aria-pressed="false">Defense edges</button></div></div>
 <p class="note" id="mmNote"></p><ol class="mml" id="mmList"></ol></section>
-<div class="radars">
+<div class="radars gv">
 <section class="card rc"><button type="button" class="shr" data-i="1" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2 id="h1"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l1"></div><div class="fig" id="f1"><svg></svg><div class="tip"></div></div></section>
 <section class="card rc"><button type="button" class="shr" data-i="2" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2 id="h2"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l2"></div><div class="fig" id="f2"><svg></svg><div class="tip"></div></div></section>
 </div>
-<section class="card style"><h2>What kind of game?</h2><p class="sub">Style, not strength: each dot is a team's league percentile on a scale with no good or bad end. 5-on-5 only.</p><div class="legend" id="sl"></div><p class="sline" id="pace"></p><div id="srows"></div></section>
-<section class="card style"><h2>Schedule so far</h2><p class="sub">Average opponent faced, each opponent rated on its games against everyone else (5v5, score-adjusted xG). 100 = toughest schedule. NHL schedules even out over a season, so small gaps matter.</p><div class="legend" id="sosl"></div><p class="sline" id="sosline"></p><div id="sosrows"></div></section>
-<section class="card style"><h2>Home and road</h2><p class="sub" id="hasub"></p><div class="scroll"><table id="hatbl" class="ha"></table></div></section>
-<div class="edges">
+<section class="card style gv"><h2>What kind of game?</h2><p class="sub">Style, not strength: each dot is a team's league percentile on a scale with no good or bad end. 5-on-5 only.</p><div class="legend" id="sl"></div><p class="sline" id="pace"></p><div id="srows"></div></section>
+<section class="card style gv"><h2>Schedule so far</h2><p class="sub">Average opponent faced, each opponent rated on its games against everyone else (5v5, score-adjusted xG). 100 = toughest schedule. NHL schedules even out over a season, so small gaps matter.</p><div class="legend" id="sosl"></div><p class="sline" id="sosline"></p><div id="sosrows"></div></section>
+<section class="card style gv"><h2>Home and road</h2><p class="sub" id="hasub"></p><div class="scroll"><table id="hatbl" class="ha"></table></div></section>
+<div class="edges gv">
 <section class="card"><h2 id="e1h"></h2><p class="sub">Percentile gap between attack and defense, labeled with whoever holds the edge (within 10 = even).</p><div id="e1"></div></section>
 <section class="card"><h2 id="e2h"></h2><p class="sub">Percentile gap between attack and defense, labeled with whoever holds the edge (within 10 = even).</p><div id="e2"></div></section>
 </div>
-<section class="card" style="margin-top:20px"><h2>The numbers</h2><p class="sub">Raw values with percentile in brackets, on the scale chosen above the radars. Rates are per 60 minutes of that game state. The goaltending row uses the goalies picked above.</p><div class="scroll"><table id="tbl"></table></div></section>
+<section class="card gv" style="margin-top:20px"><h2>The numbers</h2><p class="sub">Raw values with percentile in brackets, on the scale chosen above the radars. Rates are per 60 minutes of that game state. The goaltending row uses the goalies picked above.</p><div class="scroll"><table id="tbl"></table></div></section>
 <section class="method" style="margin-top:24px">
 <h2>How it's built</h2>
 <details open><summary>Categories and what they measure</summary><ul>
@@ -162,7 +166,7 @@ const DEF={
 const fmt=(k,v)=>k==="vol"?v.toFixed(1):(k==="fin"?(v>0?"+":"")+v.toFixed(2):v.toFixed(2));
 const G={};
 const gl=t=>GOAL.filter(g=>g.team===t).sort((x,y)=>y.gs-x.gs||y.toi-x.toi);
-let ADJ=false,HIST=true;
+let ADJ=false,HIST=true;const VIEW=document.body.dataset.view==="mm"?"mm":"games";document.getElementById(VIEW==="mm"?"navM":"navG").setAttribute("aria-current","page");
 const ov=(t,k)=>ADJ?D[t].oa[k]:D[t].o[k];const opc=(t,k)=>HIST?(ADJ?D[t].oah:D[t].oh)[k]:(ADJ?D[t].oap[k]:D[t].op[k]);
 const dv=(t,k)=>k==="fin"?(G[t]?(HIST&&HI?G[t].g100||0:G[t].g60):0):(ADJ?D[t].da[k]:D[t].d[k]);
 const dp=(t,k)=>k==="fin"?(G[t]?(HIST&&HI?(G[t].hpctl??50):G[t].pctl):50):HIST?(ADJ?D[t].dah:D[t].dh)[k]:(ADJ?D[t].dap[k]:D[t].dp[k]);
@@ -242,7 +246,7 @@ function render(){
   fillG(gaS,A);fillG(gbS,B);drawGames();drawOdds();
   {const pa=probs(A)[0],pb=probs(B)[0];document.getElementById("gnote").textContent=(pa||pb)?`Projected starters: ${pa?pa.name+" "+Math.round(pa.p*100)+"%":"–"}, ${pb?pb.name+" "+Math.round(pb.p*100)+"%":"–"}. Model projection, not a confirmed start; pick another goalie to see that matchup.`:"Starter projections appear for upcoming games."}
   document.getElementById("gaL").textContent=`${NAMES[A]} goalie`;document.getElementById("gbL").textContent=`${NAMES[B]} goalie`;
-  document.getElementById("title").textContent=`${NAMES[A]} at ${NAMES[B]}`;
+  document.getElementById("title").textContent=VIEW==="mm"?"Biggest xG mismatches":`${NAMES[A]} at ${NAMES[B]}`;
   const sw=c=>`<span class="sw" style="background:var(--${c})"></span>`;
   document.getElementById("h1").innerHTML=`<span>${esc(A)} attack</span> vs <span>${esc(B)} defense</span>`;
   document.getElementById("h2").innerHTML=`<span>${esc(B)} attack</span> vs <span>${esc(A)} defense</span>`;
@@ -288,7 +292,7 @@ function render(){
   const r=(t,sd,k)=>`${fmt(k,sd==="o"?ov(t,k):dv(t,k))} <span class="note">(${sd==="o"?opc(t,k):dp(t,k)})</span>`;
   document.getElementById("tbl").innerHTML=`<thead><tr><th>Category</th><th>${esc(A)} attack</th><th>${esc(B)} defense</th><th>${esc(B)} attack</th><th>${esc(A)} defense</th></tr></thead><tbody>`+
     K.map(k=>`<tr><td><button type="button" class="q" data-k="${k}">${LAB[k]}</button></td><td>${r(A,"o",k)}</td><td>${r(B,"d",k)}</td><td>${r(B,"o",k)}</td><td>${r(A,"d",k)}</td></tr>`).join("")+"</tbody>";
-  const h=`#${A.toLowerCase()}-${B.toLowerCase()}`;if(location.hash!==h)history.replaceState(null,"",h);
+  if(VIEW!=="mm"){const h=`#${A.toLowerCase()}-${B.toLowerCase()}`;if(location.hash!==h)history.replaceState(null,"",h)}
 }
 const tR=document.getElementById("tRaw"),tA=document.getElementById("tAdj");
 const setAdj=v=>{ADJ=v;tR.setAttribute("aria-pressed",String(!v));tA.setAttribute("aria-pressed",String(v));
@@ -305,8 +309,8 @@ let MMV="all",MMD=null,MMROWS=[];
 const mmDays=document.getElementById("mmDays"),mmList=document.getElementById("mmList"),mmNote=document.getElementById("mmNote");
 document.getElementById("mmTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;MMV=b.dataset.v;drawMM()});
 mmDays.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;MMD=b.dataset.d;drawMM()});
-mmList.addEventListener("click",e=>{const b=e.target.closest(".mr");if(!b)return;A=b.dataset.a;B=b.dataset.h;render();
-  document.getElementById(b.dataset.f||"f1").closest("section").scrollIntoView({behavior:"smooth",block:"start"})});
+mmList.addEventListener("click",e=>{const b=e.target.closest(".mr");if(!b)return;const g=ALL.games.find(q=>q.a===b.dataset.a&&q.h===b.dataset.h);
+  location.href=g?`/games/${g.date}-${g.a.toLowerCase()}-at-${g.h.toLowerCase()}/`:`/#${b.dataset.a.toLowerCase()}-${b.dataset.h.toLowerCase()}`});
 function drawMM(){
   const days=[...new Set(ALL.games.map(g=>g.date))].sort();if(!MMD||!days.includes(MMD))MMD=days[0];
   mmDays.innerHTML=days.map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===MMD}">${new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}</button>`).join("");
@@ -414,7 +418,7 @@ function mmCard(){
   return c;
 }
 const MMNAME={all:"Overall",o:"Attack edges",d:"Defense edges"};
-const shareInfo=i=>{if(i==="mm"){const dd=new Date(MMD+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});return{mm:true,url:location.origin+"/",text:`Biggest xG mismatches, ${dd}: ${MMNAME[MMV].toLowerCase()}`,file:`xg-mismatches-${MMD}-${MMNAME[MMV].toLowerCase().replace(" ","-")}.png`}}
+const shareInfo=i=>{if(i==="mm"){const dd=new Date(MMD+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});return{mm:true,url:location.origin+"/mismatches/",text:`Biggest xG mismatches, ${dd}: ${MMNAME[MMV].toLowerCase()}`,file:`xg-mismatches-${MMD}-${MMNAME[MMV].toLowerCase().replace(" ","-")}.png`}}
 const att=i==="1"?A:B,def=i==="1"?B:A,g=ALL.games.find(q=>q.a===A&&q.h===B);
   const url=location.origin+(g?`/games/${g.date}-${A.toLowerCase()}-at-${B.toLowerCase()}/`:`/#${A.toLowerCase()}-${B.toLowerCase()}`);
   return{att,def,url,text:`${NAMES[att]} attack vs ${NAMES[def]} defense — ${NAMES[A]} at ${NAMES[B]} matchup radar`,file:`${att}-attack-vs-${def}-defense.png`.toLowerCase()}};
