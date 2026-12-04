@@ -62,7 +62,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 @media(max-width:600px){table{font-size:13px}.row{grid-template-columns:7.5em minmax(0,1fr) 4.6em}.fig{min-height:330px}}
 @media(prefers-reduced-motion:reduce){.tip{transition:none}}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}.xh{display:inline-flex;align-items:center;gap:6px;font:600 14px Barlow,sans-serif;color:#9fb0c5;text-decoration:none;padding:6px 0}.xh:hover,.xh:focus-visible{color:#eef3f9}
-.rc{position:relative}.rc h2{padding-right:92px}.mm.rc h2{padding-right:130px}
+.rc{position:relative}.rc h2{padding-right:92px}.mm.rc h2,.lk.rc h2{padding-right:140px}
 .shr{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;gap:6px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font:600 14px Barlow,sans-serif;cursor:pointer;min-height:36px}.shr:hover,.shr[aria-expanded=true]{border-color:var(--a);color:var(--a)}
 .smodal{position:fixed;inset:0;z-index:40;background:rgba(6,12,22,.62);display:flex;align-items:center;justify-content:center;padding:16px}.smodal[hidden]{display:none}.sbox{position:relative;background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.35)}.sbox h3{margin:0 40px 12px 0;font:700 22px "Barlow Condensed",sans-serif}.sbox img{display:block;width:100%;border-radius:10px;border:1px solid var(--line)}.sx{position:absolute;top:10px;right:12px;width:36px;height:36px;border:0;background:none;color:var(--mute);font-size:26px;cursor:pointer;border-radius:8px}.sx:hover{background:var(--line)}.sacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.sacts button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}.sacts button:hover{border-color:var(--a)}.sacts button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.sacts button[hidden]{display:none}.smsg{margin:12px 2px 0;font-size:14px;min-height:1em}.smsg a{color:var(--a)}
 .mm{margin-bottom:20px}.mmbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:12px 0 6px}
@@ -102,7 +102,7 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 <main class="band"><div class="wrap">
 <div class="tog" role="group" aria-label="Radar ratings"><button type="button" id="tRaw" aria-pressed="true">Raw ratings</button><button type="button" id="tAdj" aria-pressed="false">Opponent-adjusted</button><span class="note" id="tNote">As played: no adjustment for opponents faced.</span></div>
 <div class="tog" role="group" aria-label="Radar scale"><button type="button" id="sHist" aria-pressed="true">vs. last 3 seasons</button><button type="button" id="sCur" aria-pressed="false">This season only</button><span class="note" id="sNote"></span></div>
-<section class="card lk lv" id="lk"><h2>Underrated and overrated by xG</h2><p class="sub">Goals per game vs expected goals per game. A team scoring less than its chances (or allowing more) is <b>underrated</b>; the reverse is <b>overrated</b>. Empty-net shots left out. Tap a team to open its next game.</p>
+<section class="card lk lv rc" id="lk"><button type="button" class="shr" data-i="lk" aria-haspopup="dialog" aria-expanded="false" aria-label="Share top 10"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share top 10</button><h2>Underrated and overrated by xG</h2><p class="sub">Goals per game vs expected goals per game. A team scoring less than its chances (or allowing more) is <b>underrated</b>; the reverse is <b>overrated</b>. Empty-net shots left out. Tap a team to open its next game.</p>
 <div class="mmbar"><div class="seg" id="lkTabs" role="group" aria-label="View"><button type="button" data-v="off" aria-pressed="true">Offense</button><button type="button" data-v="def" aria-pressed="false">Defense</button><button type="button" data-v="net" aria-pressed="false">Net</button></div>
 <div class="lkkey"><span>Underrated</span><span class="g"></span><span>Overrated</span></div></div>
 <div class="scroll"><table><thead><tr id="lkH"></tr></thead><tbody id="lkB"></tbody></table></div>
@@ -524,8 +524,36 @@ function mmCard(){
   x.textAlign="right";x.font=`400 17px ${BR}`;x.fillText((HIST?`Percentiles vs. ${HSPAN}, same point of season`:"Percentiles vs. this season")+(ADJ?", opp.-adjusted":""),1136,H-44);x.textAlign="left";
   return c;
 }
+function lkCard(){
+  const W=1200,H=675,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  const BG="#0c1a2e",INK="#eef3f9",MUTE="#9fb0c5",GRID="#24304a",GRN="#3fb871",RED="#ef6b5f",BC='"Barlow Condensed",Barlow,sans-serif',BR='Barlow,sans-serif';
+  x.fillStyle=BG;x.fillRect(0,0,W,H);x.textBaseline="alphabetic";
+  x.font=`700 30px ${BC}`;x.fillStyle="#6aabf1";x.fillText("x",64,64);const xw=x.measureText("x").width;x.fillStyle=INK;x.fillText("Gino",64+xw,64);
+  const TM=Object.keys(D).filter(t=>D[t].luck),rows=TM.map(t=>({t,...lkRow(t)}));
+  rows.sort((a,b)=>(LKS==="team"?NAMES[a.t].localeCompare(NAMES[b.t]):a[LKS]-b[LKS])*LKD);const top=rows.slice(0,10);
+  const v={off:"Offense",def:"Defense",net:"Net"}[LKV],under=top.filter(r=>r.gap>0).length>=top.length/2;
+  x.font=`700 52px ${BC}`;x.fillStyle=INK;x.fillText(`Most ${under?"underrated":"overrated"} by xG: ${v.toLowerCase()}`,64,126);
+  const H2={off:["Goals/gm","xG/gm"],def:["Allowed/gm","xGA/gm"],net:["Goal diff/gm","xG diff/gm"]}[LKV];
+  const sub={off:"Goals scored per game vs expected goals per game",def:"Goals allowed per game vs expected goals allowed per game",net:"Goal differential per game vs xG differential per game"}[LKV];
+  x.font=`500 21px ${BR}`;x.fillStyle=MUTE;x.fillText(`${sub} · ${new Date(ALL.generated).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`,64,162);
+  const C1=640,C2=800,G0=860,G1=1136,mx=Math.max(...rows.map(r=>Math.abs(r.gap)))||1;
+  x.font=`600 16px ${BR}`;x.fillStyle=MUTE;x.textAlign="right";x.fillText(H2[0],C1,204);x.fillText(H2[1],C2,204);x.fillText("Gap (goals/gm)",G1,204);x.textAlign="left";
+  const f=val=>(LKV==="net"&&val>0?"+":"")+(val<0?"−":"")+Math.abs(val).toFixed(2);
+  let y=212;const rh=38;
+  top.forEach((r,i)=>{x.strokeStyle=GRID;x.lineWidth=1;x.beginPath();x.moveTo(64,y);x.lineTo(G1,y);x.stroke();
+    const by=y+rh/2;x.font=`700 24px ${BC}`;x.fillStyle=MUTE;x.fillText(String(i+1),64,by+8);
+    x.font=`600 22px ${BR}`;x.fillStyle=INK;x.fillText(NAMES[r.t],104,by+8,C1-260);
+    x.font=`500 21px ${BR}`;x.textAlign="right";x.fillStyle=INK;x.fillText(f(r.g),C1,by+8);x.fillText(f(r.x),C2,by+8);
+    const col=r.gap>0?GRN:RED,bw=(G1-G0-70)*Math.min(1,Math.abs(r.gap)/mx);x.globalAlpha=.85;x.fillStyle=col;x.beginPath();x.roundRect(G0,by-9,Math.max(4,bw),18,4);x.fill();x.globalAlpha=1;
+    x.font=`700 22px ${BR}`;x.fillStyle=col;x.fillText((r.gap>0?"+":r.gap<0?"−":"")+Math.abs(r.gap).toFixed(2),G1,by+8);x.textAlign="left";
+    y+=rh});
+  x.strokeStyle=GRID;x.beginPath();x.moveTo(64,y);x.lineTo(G1,y);x.stroke();
+  x.font=`600 22px ${BR}`;x.fillStyle=INK;x.fillText("expectedgino.com",64,H-40);const uw=x.measureText("expectedgino.com").width;x.font=`500 22px ${BR}`;x.fillStyle=MUTE;x.fillText("  ·  @expectedgino",64+uw,H-40);
+  x.textAlign="right";x.font=`400 17px ${BR}`;x.fillStyle=MUTE;x.fillText("Green = underrated · Red = overrated · empty-net shots excluded",G1,H-40);x.textAlign="left";
+  return c;
+}
 const MMNAME={all:"Overall",o:"Attack edges",d:"Defense edges"};
-const shareInfo=i=>{if(i==="mm"){const dd=new Date(MMD+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});return{mm:true,url:location.origin+"/mismatches/",text:`Biggest xG mismatches, ${dd}: ${MMNAME[MMV].toLowerCase()}`,file:`xg-mismatches-${MMD}-${MMNAME[MMV].toLowerCase().replace(" ","-")}.png`}}
+const shareInfo=i=>{if(i==="lk"){const v={off:"offense",def:"defense",net:"net"}[LKV],dir=LKS==="gap"&&LKD>0?"overrated":"underrated";return{lk:true,url:location.origin+"/luck/",text:`Most ${dir} NHL teams by xG (${v})`,file:`xg-${dir}-${v}.png`}}if(i==="mm"){const dd=new Date(MMD+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});return{mm:true,url:location.origin+"/mismatches/",text:`Biggest xG mismatches, ${dd}: ${MMNAME[MMV].toLowerCase()}`,file:`xg-mismatches-${MMD}-${MMNAME[MMV].toLowerCase().replace(" ","-")}.png`}}
 const att=i==="1"?A:B,def=i==="1"?B:A,g=ALL.games.find(q=>q.a===A&&q.h===B);
   const url=location.origin+(g?`/games/${g.date}-${A.toLowerCase()}-at-${B.toLowerCase()}/`:`/#${A.toLowerCase()}-${B.toLowerCase()}`);
   return{att,def,url,text:`${NAMES[att]} attack vs ${NAMES[def]} defense — ${NAMES[A]} at ${NAMES[B]} matchup radar`,file:`${att}-attack-vs-${def}-defense.png`.toLowerCase()}};
@@ -536,9 +564,9 @@ const intent=s=>`https://x.com/intent/post?text=${encodeURIComponent(s.text+" vi
 const closeMenu=()=>{smodal.hidden=true;document.body.style.overflow="";document.querySelectorAll(".shr").forEach(b=>b.setAttribute("aria-expanded","false"));if(lastBtn)lastBtn.focus()};
 document.querySelectorAll(".shr").forEach(btn=>btn.addEventListener("click",async e=>{
   e.stopPropagation();lastBtn=btn;shareI=btn.dataset.i;smsg.textContent="";
-  await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);const info=shareInfo(shareI),cv=info.mm?mmCard():shareCard(info.att,info.def);
+  await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);const info=shareInfo(shareI),cv=info.mm?mmCard():info.lk?lkCard():shareCard(info.att,info.def);
   const blobP=new Promise(r=>cv.toBlob(r,"image/png"));CUR={info,cv,blobP};
-  smImg.src=cv.toDataURL("image/png");smImg.alt=info.text;smT.textContent=info.mm?"Share top 5":"Share this radar";
+  smImg.src=cv.toDataURL("image/png");smImg.alt=info.text;smT.textContent=info.mm?"Share top 5":info.lk?"Share top 10":"Share this radar";
   let can=false;try{const f=new File([await blobP],info.file,{type:"image/png"});can=!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(_){}
   smodal.querySelector('[data-act="native"]').hidden=!can;
   smodal.querySelector('[data-act="copyimg"]').hidden=!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);
