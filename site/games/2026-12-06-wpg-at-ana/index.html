@@ -26,7 +26,7 @@ header p{color:#b4c2d3;margin:8px 0 0;max-width:68ch}
 select,button{font:600 16px Barlow,sans-serif;min-height:44px;border-radius:8px;border:1px solid #33435c;background:#14223a;color:#fff;padding:0 12px}
 select:focus-visible,button:focus-visible{outline:3px solid #6aabf1;outline-offset:2px}
 button{cursor:pointer}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.tile .rk{display:block;font-style:normal;font-size:12px;color:#9fb0c5;margin-top:1px}.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
 .games{display:flex;gap:8px;overflow-x:auto;margin:4px 0 22px;padding-bottom:6px;border-bottom:1px solid #22324d}.games button{flex:none;min-height:40px;font-size:14px;background:#1a2a45;border-color:#2c3e5c}.games button[aria-pressed=true]{background:#eef3f9;color:#0c1a2e}.games span{flex:none;align-self:center;font-size:13px;color:#9fb0c5;margin:0 2px 0 8px}
 .tile{background:#14223a;border-radius:10px;padding:12px 14px}.tile b{display:block;font-size:13px;color:#9fb0c5;font-weight:500}
 .num{font-size:28px}.nv{display:inline-block;white-space:nowrap;margin-right:14px}.tile small{color:#9fb0c5;font-size:13px}
@@ -266,12 +266,19 @@ function render(){
   document.getElementById("e2h").textContent=`Where ${B} can attack ${A}`;
   const tile=(lab,a,b,u="")=>`<div class="tile"><b>${lab}</b><span class="nv"><span class="num">${a}${u}</span> <small>${esc(A)}</small></span><span class="nv"><span class="num">${b}${u}</span> <small>${esc(B)}</small></span></div>`;
   const sg=v=>(v>0?"+":"")+v;
-  {const xd=t=>D[t].all?Math.round((D[t].all.xf-D[t].all.xa)*D[t].gp):null,d60=t=>(ADJ?D[t].oa.qual-D[t].da.qual:D[t].o.qual-D[t].d.qual),f2=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(2);
-   document.getElementById("score").innerHTML=tile("Goal differential",sg(D[A].gd),sg(D[B].gd))
-    +(D[A].all?tile(`xG differential <small>(all situations)</small>`,sg(xd(A)),sg(xd(B))):"")
-    +tile(`5v5 xG differential per 60 <small>(score-adj.${ADJ?", opp.-adj.":""})</small>`,f2(d60(A)),f2(d60(B)))
-    +(D[A].all?`<div class="tile"><b>xG per game, all situations <small>(for–against)</small></b><span class="nv"><span class="num">${D[A].all.xf.toFixed(1)}–${D[A].all.xa.toFixed(1)}</span> <small>${esc(A)}</small></span><span class="nv"><span class="num">${D[B].all.xf.toFixed(1)}–${D[B].all.xa.toFixed(1)}</span> <small>${esc(B)}</small></span></div>`
-      +tile(`Power-play share of xG <small>(league ${ALL.league.ppx}%)</small>`,Math.round(D[A].all.ppx),Math.round(D[B].all.ppx),"%"):"")
+  {const TM=Object.keys(D),ord=n=>n+(n%100>=11&&n%100<=13?"th":["th","st","nd","rd"][n%10]||"th");
+   const rk=(f,hib)=>{const v=TM.map(t=>[t,f(t)]).filter(x=>x[1]!=null);const r={};v.forEach(([t,x])=>{const better=v.filter(y=>hib?y[1]>x:y[1]<x).length,tie=v.filter(y=>y[1]===x).length>1;r[t]=(tie?"T-":"")+ord(better+1);r[t+"#"]=better+1});return r};
+   const col=n=>{const k=(16.5-n)/15.5,c=k>=0?"#3fb871":"#ef6b5f",w=Math.round(Math.min(1,Math.abs(k)*1.15)*100);return `color-mix(in srgb,${c} ${w}%,#eef3f9)`};
+   const cell=(t,val,R,color=true)=>`<span class="nv"><span class="num"${color&&R?` style="color:${col(R[t+"#"])}"`:""}>${val}</span> <small>${esc(t)}${R?`<em class="rk">${R[t]}</em>`:""}</small></span>`;
+   const T2=(lab,f,R,color=true)=>`<div class="tile"><b>${lab}</b>${cell(A,f(A),R,color)}${cell(B,f(B),R,color)}</div>`;
+   const xd=t=>D[t].all?Math.round((D[t].all.xf-D[t].all.xa)*D[t].gp):null,d60=t=>(ADJ?D[t].oa.qual-D[t].da.qual:D[t].o.qual-D[t].d.qual),f2=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(2);
+   const rGD=rk(t=>D[t].gd,true),rXD=rk(xd,true),rD60=rk(t=>+d60(t).toFixed(3),true),rXF=rk(t=>D[t].all&&D[t].all.xf,true),rXA=rk(t=>D[t].all&&D[t].all.xa,false),rPP=rk(t=>D[t].all&&D[t].all.ppx,true);
+   const fa=t=>`<span class="num" style="color:${col(rXF[t+"#"])}">${D[t].all.xf.toFixed(1)}</span><span class="num">–</span><span class="num" style="color:${col(rXA[t+"#"])}">${D[t].all.xa.toFixed(1)}</span> <small>${esc(t)}<em class="rk">${rXF[t]} / ${rXA[t]}</em></small>`;
+   document.getElementById("score").innerHTML=T2("Goal differential",t=>sg(D[t].gd),rGD)
+    +(D[A].all?T2(`xG differential <small>(all situations)</small>`,t=>sg(xd(t)),rXD):"")
+    +T2(`5v5 xG differential per 60 <small>(score-adj.${ADJ?", opp.-adj.":""})</small>`,t=>f2(d60(t)),rD60)
+    +(D[A].all?`<div class="tile"><b>xG per game, all situations <small>(for–against)</small></b><span class="nv">${fa(A)}</span><span class="nv">${fa(B)}</span></div>`
+      +T2(`Power-play share of xG <small>(league ${ALL.league.ppx}%)</small>`,t=>Math.round(D[t].all.ppx)+"%",Object.fromEntries(Object.entries(rPP).map(([k,v])=>[k,k.endsWith("#")?v:v+" most"])),false):"")
     +tile("Games played",D[A].gp,D[B].gp);}
   figs[0]=radar("f1",A,B,"var(--a)","var(--b)");figs[1]=radar("f2",B,A,"var(--b)","var(--a)");
   roA.observe(document.querySelector("#f1 svg"));roB.observe(document.querySelector("#f2 svg"));
