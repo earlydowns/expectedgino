@@ -61,6 +61,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 @media(max-width:600px){table{font-size:13px}.row{grid-template-columns:7.5em minmax(0,1fr) 4.6em}.fig{min-height:330px}}
 @media(prefers-reduced-motion:reduce){.tip{transition:none}}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.xh{display:inline-flex;align-items:center;gap:6px;font:600 14px Barlow,sans-serif;color:#9fb0c5;text-decoration:none;padding:6px 0}.xh:hover,.xh:focus-visible{color:#eef3f9}
+.rc{position:relative}.rc h2{padding-right:92px}
+.shr{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;gap:6px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font:600 14px Barlow,sans-serif;cursor:pointer;min-height:36px}.shr:hover,.shr[aria-expanded=true]{border-color:var(--a);color:var(--a)}
+.smenu{position:absolute;z-index:25;min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.28)}.smenu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:500 15px Barlow,sans-serif;padding:10px 12px;border-radius:8px;cursor:pointer}.smenu button:hover,.smenu button:focus-visible{background:var(--line)}.smenu .note{margin:4px 12px 6px;min-height:0}.smenu .note:empty{display:none}
 </style></head><body data-a="SJS" data-h="PIT">
 <header class="band"><div class="wrap">
 <div class="top"><a class="brand" href="/" aria-label="Expected Gino home"><span><span class="bx">x</span>Gino</span> <span class="bfull">Expected Gino</span></a><a class="xh" href="https://x.com/expectedgino" rel="me noopener" target="_blank" aria-label="Expected Gino on X"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18.1h1.7L6.3 3.8H4.5l13.3 16.3Z"/></svg>@expectedgino</a></div>
@@ -78,8 +81,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <main class="band"><div class="wrap">
 <div class="tog" role="group" aria-label="Radar ratings"><button type="button" id="tRaw" aria-pressed="true">Raw ratings</button><button type="button" id="tAdj" aria-pressed="false">Opponent-adjusted</button><span class="note" id="tNote">As played: no adjustment for opponents faced.</span></div>
 <div class="radars">
-<section class="card"><h2 id="h1"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l1"></div><div class="fig" id="f1"><svg></svg><div class="tip"></div></div></section>
-<section class="card"><h2 id="h2"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l2"></div><div class="fig" id="f2"><svg></svg><div class="tip"></div></div></section>
+<section class="card rc"><button type="button" class="shr" data-i="1" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2 id="h1"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l1"></div><div class="fig" id="f1"><svg></svg><div class="tip"></div></div></section>
+<section class="card rc"><button type="button" class="shr" data-i="2" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2 id="h2"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l2"></div><div class="fig" id="f2"><svg></svg><div class="tip"></div></div></section>
 </div>
 <section class="card style"><h2>What kind of game?</h2><p class="sub">Style, not strength: each dot is a team's league percentile on a scale with no good or bad end. 5-on-5 only.</p><div class="legend" id="sl"></div><p class="sline" id="pace"></p><div id="srows"></div></section>
 <section class="card style"><h2>Schedule so far</h2><p class="sub">Average opponent faced, each opponent rated on its games against everyone else (5v5, score-adjusted xG). 100 = toughest schedule. NHL schedules even out over a season, so small gaps matter.</p><div class="legend" id="sosl"></div><p class="sline" id="sosline"></p><div id="sosrows"></div></section>
@@ -123,6 +126,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <p class="note">Follow <a href="https://x.com/expectedgino">@expectedgino</a> on X for daily matchup radars.</p>
 </section>
 </div></main>
+<div class="smenu" id="smenu" role="menu" hidden><button type="button" role="menuitem" data-act="native">Share image…</button><button type="button" role="menuitem" data-act="x">Post on X</button><button type="button" role="menuitem" data-act="save">Save image</button><button type="button" role="menuitem" data-act="copy">Copy link</button><p class="note" id="smsg" aria-live="polite"></p></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="shT" hidden><button type="button" class="x" id="shX" aria-label="Close">×</button><h3 id="shT"></h3><p id="shA"></p><p id="shB"></p><p class="note">Percentiles: 100 = best in the NHL on that side. Where the attack's shape reaches past the defense's, the attack has the edge.</p></div>
 <script>
 fetch("/data/nhl.json?v=20261204T1107+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
@@ -278,5 +282,59 @@ window.addEventListener("hashchange",()=>{fromHash();render()});
 render();
 
 document.getElementById("asof").textContent=`Data: NHL public play-by-play and goalie summary, ${ALL.games_counted} games through ${ALL.asof}. Expected goals and all derived rates are this site's own model. Updated ${ALL.generated.replace("T"," ")} UTC.`;
+/* ---- share ---- */
+function shareCard(att,def){
+  const W=1200,H=675,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  const BG="#0c1a2e",INK="#eef3f9",MUTE="#9fb0c5",GRID="#24304a",CA=att===A?"#338ced":"#e76624",CD=att===A?"#e76624":"#338ced";
+  const BC='"Barlow Condensed",Barlow,sans-serif',BR='Barlow,sans-serif';
+  x.fillStyle=BG;x.fillRect(0,0,W,H);
+  x.textBaseline="alphabetic";x.font=`700 40px ${BC}`;x.fillStyle="#6aabf1";x.fillText("x",64,92);const xw=x.measureText("x").width;x.fillStyle=INK;x.fillText("Gino",64+xw,92);
+  const g=ALL.games.find(q=>q.a===A&&q.h===B);
+  let sub=`${NAMES[A]} at ${NAMES[B]}`;if(g)sub+=" · "+new Date(g.date+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+  x.font=`500 22px ${BR}`;x.fillStyle=MUTE;x.fillText(sub,64,150);
+  x.font=`700 72px ${BC}`;x.fillStyle=CA;x.fillText(`${att} attack`,64,240);x.fillStyle=INK;x.fillText(`vs `,64,320);const vw=x.measureText("vs ").width;x.fillStyle=CD;x.fillText(`${def} defense`,64+vw,320);
+  const sw=(col,txt,y)=>{x.fillStyle=col;x.beginPath();x.roundRect(64,y-15,18,18,4);x.fill();x.font=`500 22px ${BR}`;x.fillStyle=INK;x.fillText(txt,94,y)};
+  sw(CA,`${NAMES[att]} attack`,388);sw(CD,`${NAMES[def]} defense`,424);
+  x.font=`400 19px ${BR}`;x.fillStyle=MUTE;x.fillText("League percentiles (100 = best in the NHL)."+(ADJ?" Opponent-adjusted.":""),64,476);
+  x.fillText(`Where ${att===A?"blue":"orange"} reaches past ${att===A?"orange":"blue"}, ${att} has the edge.`,64,504);
+  x.font=`600 22px ${BR}`;x.fillStyle=INK;x.fillText("expectedgino.com",64,H-56);const uw=x.measureText("expectedgino.com").width;x.font=`500 22px ${BR}`;x.fillStyle=MUTE;x.fillText("  ·  @expectedgino",64+uw,H-56);
+  const cx=890,cy=350,R=185,ang=i=>-Math.PI/2+i*2*Math.PI/K.length,pt=(i,p)=>[cx+Math.cos(ang(i))*R*p/100,cy+Math.sin(ang(i))*R*p/100];
+  x.strokeStyle=GRID;x.lineWidth=1.5;
+  [25,50,75,100].forEach(p=>{x.beginPath();K.forEach((_,i)=>{const[a,b]=pt(i,p);i?x.lineTo(a,b):x.moveTo(a,b)});x.closePath();x.stroke()});
+  K.forEach((_,i)=>{const[a,b]=pt(i,100);x.beginPath();x.moveTo(cx,cy);x.lineTo(a,b);x.stroke()});
+  const val=(t,sd,k)=>Math.max(sd==="o"?opc(t,k):dp(t,k),3);
+  const poly=(t,sd,col,op)=>{x.beginPath();K.forEach((k,i)=>{const[a,b]=pt(i,val(t,sd,k));i?x.lineTo(a,b):x.moveTo(a,b)});x.closePath();x.globalAlpha=op;x.fillStyle=col;x.fill();x.globalAlpha=1;x.strokeStyle=col;x.lineWidth=3;x.lineJoin="round";x.stroke()};
+  poly(def,"d",CD,.18);poly(att,"o",CA,.24);
+  [[def,"d",CD],[att,"o",CA]].forEach(([t,sd,col])=>K.forEach((k,i)=>{const[a,b]=pt(i,val(t,sd,k));x.beginPath();x.arc(a,b,6,0,7);x.fillStyle=col;x.fill();x.lineWidth=2.5;x.strokeStyle=BG;x.stroke()}));
+  x.font=`600 18px ${BR}`;x.fillStyle=INK;
+  K.forEach((k,i)=>{const[a,b]=pt(i,100),co=Math.cos(ang(i)),si=Math.sin(ang(i));x.textAlign=co>.25?"left":co<-.25?"right":"center";
+    x.fillText(k==="fin"?"Finish vs goalie":LAB[k],a+(co>.25?12:co<-.25?-12:0),b+(si>.5?28:si<-.5?-14:7))});
+  x.textAlign="left";
+  return c;
+}
+const smenu=document.getElementById("smenu"),smsg=document.getElementById("smsg");let shareI=null;
+const shareInfo=i=>{const att=i==="1"?A:B,def=i==="1"?B:A,g=ALL.games.find(q=>q.a===A&&q.h===B);
+  const url=location.origin+(g?`/games/${g.date}-${A.toLowerCase()}-at-${B.toLowerCase()}/`:`/#${A.toLowerCase()}-${B.toLowerCase()}`);
+  return{att,def,url,text:`${NAMES[att]} attack vs ${NAMES[def]} defense — ${NAMES[A]} at ${NAMES[B]} matchup radar`,file:`${att}-attack-vs-${def}-defense.png`.toLowerCase()}};
+const toFile=(cv,name)=>new Promise(r=>cv.toBlob(b=>r(new File([b],name,{type:"image/png"})),"image/png"));
+const closeMenu=()=>{smenu.hidden=true;document.querySelectorAll(".shr").forEach(b=>b.setAttribute("aria-expanded","false"))};
+document.querySelectorAll(".shr").forEach(btn=>btn.addEventListener("click",async e=>{
+  e.stopPropagation();if(!smenu.hidden&&shareI===btn.dataset.i){closeMenu();return}
+  shareI=btn.dataset.i;smsg.textContent="";
+  let can=false;try{await document.fonts.ready;const f=await toFile((()=>{const q=shareInfo(shareI);return shareCard(q.att,q.def)})(),"t.png");can=!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(_){}
+  smenu.querySelector('[data-act="native"]').hidden=!can;
+  const r=btn.getBoundingClientRect(),pr=smenu.offsetParent?smenu.offsetParent.getBoundingClientRect():{left:0,top:0};
+  smenu.hidden=false;const mw=smenu.offsetWidth;
+  smenu.style.left=Math.max(8,Math.min(r.right-mw,innerWidth-mw-8))+scrollX+"px";smenu.style.top=r.bottom+6+scrollY+"px";
+  btn.setAttribute("aria-expanded","true");smenu.querySelector("button:not([hidden])").focus()}));
+smenu.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();
+  const s=shareInfo(shareI),act=b.dataset.act;
+  if(act==="x"){window.open(`https://x.com/intent/post?text=${encodeURIComponent(s.text+" via @expectedgino")}&url=${encodeURIComponent(s.url)}`,"_blank","noopener");closeMenu();return}
+  if(act==="copy"){try{await navigator.clipboard.writeText(s.url);smsg.textContent="Link copied."}catch(_){smsg.textContent=s.url}return}
+  await document.fonts.ready;const f=await toFile(shareCard(s.att,s.def),s.file);
+  if(act==="native"){try{await navigator.share({files:[f],title:"Expected Gino",text:s.text+" "+s.url})}catch(_){}closeMenu();return}
+  if(act==="save"){const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=s.file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);smsg.textContent="Image saved. Attach it to your post."}});
+document.addEventListener("click",e=>{if(!smenu.hidden&&!smenu.contains(e.target))closeMenu()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!smenu.hidden)closeMenu()});
 }).catch(e=>{document.getElementById("title").textContent="Data failed to load";console.error(e)});
 </script></body></html>
