@@ -22,6 +22,8 @@ page(os.path.join(SITE, "index.html"), "Expected Gino | NHL matchup radars",
      "Expected Gino: every NHL matchup as attack-vs-defense radars, built on our own expected-goals model.")
 page(os.path.join(SITE, "mismatches", "index.html"), "Biggest xG mismatches | Expected Gino",
      "The most lopsided NHL matchups each day by expected goals: overall, attack and defense edges.", ' data-view="mm"')
+page(os.path.join(SITE, "luck", "index.html"), "Goals vs. expected goals | Expected Gino",
+     "Which NHL teams are running hot or cold: goals vs expected goals for every team, updated daily.", ' data-view="lk"')
 for g in data["games"]:
     slug = f"{g['date']}-{g['a'].lower()}-at-{g['h'].lower()}"
     page(os.path.join(SITE, "games", slug, "index.html"),
@@ -30,4 +32,4 @@ for g in data["games"]:
          f' data-a="{g["a"]}" data-h="{g["h"]}"')
 nf = tpl.split("<body__PRESET__>")[0].replace("__TITLE__", "Page not found | Expected Gino").replace("__DESC__", "")
 open(os.path.join(SITE, "404.html"), "w").write(nf + '<body style="padding:48px;font-family:Barlow,sans-serif"><h1>Page not found</h1><p><a href="/">Back to Expected Gino</a></p></body></html>')
-print(f"  built: index, mismatches, {len(data['games'])} game pages, 404")
+print(f"  built: index, mismatches, luck, {len(data['games'])} game pages, 404")
