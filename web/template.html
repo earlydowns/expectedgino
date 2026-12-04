@@ -64,7 +64,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}.xh{display:inline-flex;align-items:center;gap:6px;font:600 14px Barlow,sans-serif;color:#9fb0c5;text-decoration:none;padding:6px 0}.xh:hover,.xh:focus-visible{color:#eef3f9}
 .rc{position:relative}.rc h2{padding-right:92px}.mm.rc h2{padding-right:130px}
 .shr{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;gap:6px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font:600 14px Barlow,sans-serif;cursor:pointer;min-height:36px}.shr:hover,.shr[aria-expanded=true]{border-color:var(--a);color:var(--a)}
-.smenu{position:absolute;z-index:25;min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.28)}.smenu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:500 15px Barlow,sans-serif;padding:10px 12px;border-radius:8px;cursor:pointer}.smenu button:hover,.smenu button:focus-visible{background:var(--line)}.smenu .note{margin:4px 12px 6px;min-height:0}.smenu .note:empty{display:none}
+.smodal{position:fixed;inset:0;z-index:40;background:rgba(6,12,22,.62);display:flex;align-items:center;justify-content:center;padding:16px}.smodal[hidden]{display:none}.sbox{position:relative;background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.35)}.sbox h3{margin:0 40px 12px 0;font:700 22px "Barlow Condensed",sans-serif}.sbox img{display:block;width:100%;border-radius:10px;border:1px solid var(--line)}.sx{position:absolute;top:10px;right:12px;width:36px;height:36px;border:0;background:none;color:var(--mute);font-size:26px;cursor:pointer;border-radius:8px}.sx:hover{background:var(--line)}.sacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.sacts button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}.sacts button:hover{border-color:var(--a)}.sacts button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.sacts button[hidden]{display:none}.smsg{margin:12px 2px 0;font-size:14px;min-height:1em}.smsg a{color:var(--a)}
 .mm{margin-bottom:20px}.mmbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:12px 0 6px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font:600 14px Barlow,sans-serif;cursor:pointer;min-height:36px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .mml{list-style:none;margin:0;padding:0;counter-reset:mm}.mml li{border-top:1px solid var(--line)}
@@ -94,12 +94,12 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 <main class="band"><div class="wrap">
 <div class="tog" role="group" aria-label="Radar ratings"><button type="button" id="tRaw" aria-pressed="true">Raw ratings</button><button type="button" id="tAdj" aria-pressed="false">Opponent-adjusted</button><span class="note" id="tNote">As played: no adjustment for opponents faced.</span></div>
 <div class="tog" role="group" aria-label="Radar scale"><button type="button" id="sHist" aria-pressed="true">vs. last 3 seasons</button><button type="button" id="sCur" aria-pressed="false">This season only</button><span class="note" id="sNote"></span></div>
-<section class="card mm rc mv" id="mm"><button type="button" class="shr" data-i="mm" aria-haspopup="menu" aria-expanded="false" aria-label="Share top 5"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share top 5</button><h2>Top 10</h2><p class="sub">Tap a row to open that game's radar. Scale and adjustment follow the toggles above.</p>
+<section class="card mm rc mv" id="mm"><button type="button" class="shr" data-i="mm" aria-haspopup="dialog" aria-expanded="false" aria-label="Share top 5"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share top 5</button><h2>Top 10</h2><p class="sub">Tap a row to open that game's radar. Scale and adjustment follow the toggles above.</p>
 <div class="mmbar"><div class="seg" id="mmDays" role="group" aria-label="Day"></div><div class="seg" id="mmTabs" role="group" aria-label="View"><button type="button" data-v="all" aria-pressed="true">Overall</button><button type="button" data-v="o" aria-pressed="false">Attack edges</button><button type="button" data-v="d" aria-pressed="false">Defense edges</button></div></div>
 <p class="note" id="mmNote"></p><ol class="mml" id="mmList"></ol></section>
 <div class="radars gv">
-<section class="card rc"><button type="button" class="shr" data-i="1" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2 id="h1"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l1"></div><div class="fig" id="f1"><svg></svg><div class="tip"></div></div></section>
-<section class="card rc"><button type="button" class="shr" data-i="2" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2 id="h2"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l2"></div><div class="fig" id="f2"><svg></svg><div class="tip"></div></div></section>
+<section class="card rc"><button type="button" class="shr" data-i="1" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2 id="h1"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l1"></div><div class="fig" id="f1"><svg></svg><div class="tip"></div></div></section>
+<section class="card rc"><button type="button" class="shr" data-i="2" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2 id="h2"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l2"></div><div class="fig" id="f2"><svg></svg><div class="tip"></div></div></section>
 </div>
 <section class="card style gv"><h2>What kind of game?</h2><p class="sub">Style, not strength: each dot is a team's league percentile on a scale with no good or bad end. 5-on-5 only.</p><div class="legend" id="sl"></div><p class="sline" id="pace"></p><div id="srows"></div></section>
 <section class="card style gv"><h2>Schedule so far</h2><p class="sub">Average opponent faced, each opponent rated on its games against everyone else (5v5, score-adjusted xG). 100 = toughest schedule. NHL schedules even out over a season, so small gaps matter.</p><div class="legend" id="sosl"></div><p class="sline" id="sosline"></p><div id="sosrows"></div></section>
@@ -143,7 +143,7 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 <p class="note">Follow <a href="https://x.com/expectedgino">@expectedgino</a> on X for daily matchup radars.</p>
 </section>
 </div></main>
-<div class="smenu" id="smenu" role="menu" hidden><button type="button" role="menuitem" data-act="native">Share image…</button><button type="button" role="menuitem" data-act="x">Post on X</button><button type="button" role="menuitem" data-act="save">Save image</button><button type="button" role="menuitem" data-act="copy">Copy link</button><p class="note" id="smsg" aria-live="polite"></p></div>
+<div class="smodal" id="smodal" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="smT"><button type="button" class="sx" aria-label="Close">×</button><h3 id="smT">Share</h3><img id="smImg" alt=""><div class="sacts"><button type="button" data-act="native" class="pri">Share image…</button><button type="button" data-act="xpost" class="pri"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18.1h1.7L6.3 3.8H4.5l13.3 16.3Z"/></svg>Copy image &amp; post on X</button><button type="button" data-act="copyimg">Copy image</button><button type="button" data-act="save">Save image</button><button type="button" data-act="x">Post link only</button><button type="button" data-act="copy">Copy link</button></div><p class="smsg" id="smsg" aria-live="polite"></p></div></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="shT" hidden><button type="button" class="x" id="shX" aria-label="Close">×</button><h3 id="shT"></h3><p id="shA"></p><p id="shB"></p><div id="shC" class="shc"></div><p class="note">Percentiles: 100 = best on that side, on the scale set above the radars. Where the attack's shape reaches past the defense's, the attack has the edge.</p></div>
 <script>
 fetch("/data/nhl.json?v=__VER__").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
@@ -386,7 +386,7 @@ function shareCard(att,def){
   x.textAlign="left";
   return c;
 }
-const smenu=document.getElementById("smenu"),smsg=document.getElementById("smsg");let shareI=null;
+let shareI=null;
 function mmCard(){
   const W=1200,H=675,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
   const BG="#0c1a2e",INK="#eef3f9",MUTE="#9fb0c5",GRID="#24304a",CA="#338ced",CD="#e76624",BC='"Barlow Condensed",Barlow,sans-serif',BR='Barlow,sans-serif';
@@ -423,24 +423,33 @@ const att=i==="1"?A:B,def=i==="1"?B:A,g=ALL.games.find(q=>q.a===A&&q.h===B);
   const url=location.origin+(g?`/games/${g.date}-${A.toLowerCase()}-at-${B.toLowerCase()}/`:`/#${A.toLowerCase()}-${B.toLowerCase()}`);
   return{att,def,url,text:`${NAMES[att]} attack vs ${NAMES[def]} defense — ${NAMES[A]} at ${NAMES[B]} matchup radar`,file:`${att}-attack-vs-${def}-defense.png`.toLowerCase()}};
 const toFile=(cv,name)=>new Promise(r=>cv.toBlob(b=>r(new File([b],name,{type:"image/png"})),"image/png"));
-const closeMenu=()=>{smenu.hidden=true;document.querySelectorAll(".shr").forEach(b=>b.setAttribute("aria-expanded","false"))};
+const smodal=document.getElementById("smodal"),smImg=document.getElementById("smImg"),smsg=document.getElementById("smsg"),smT=document.getElementById("smT");let CUR=null,lastBtn=null;
+const KEY=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?"⌘V":"Ctrl+V";
+const intent=s=>`https://x.com/intent/post?text=${encodeURIComponent(s.text+" via @expectedgino")}&url=${encodeURIComponent(s.url)}`;
+const closeMenu=()=>{smodal.hidden=true;document.body.style.overflow="";document.querySelectorAll(".shr").forEach(b=>b.setAttribute("aria-expanded","false"));if(lastBtn)lastBtn.focus()};
 document.querySelectorAll(".shr").forEach(btn=>btn.addEventListener("click",async e=>{
-  e.stopPropagation();if(!smenu.hidden&&shareI===btn.dataset.i){closeMenu();return}
-  shareI=btn.dataset.i;smsg.textContent="";
-  let can=false;try{await document.fonts.ready;const f=await toFile((()=>{const q=shareInfo(shareI);return q.mm?mmCard():shareCard(q.att,q.def)})(),"t.png");can=!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(_){}
-  smenu.querySelector('[data-act="native"]').hidden=!can;
-  const r=btn.getBoundingClientRect(),pr=smenu.offsetParent?smenu.offsetParent.getBoundingClientRect():{left:0,top:0};
-  smenu.hidden=false;const mw=smenu.offsetWidth;
-  smenu.style.left=Math.max(8,Math.min(r.right-mw,innerWidth-mw-8))+scrollX+"px";smenu.style.top=r.bottom+6+scrollY+"px";
-  btn.setAttribute("aria-expanded","true");smenu.querySelector("button:not([hidden])").focus()}));
-smenu.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();
-  const s=shareInfo(shareI),act=b.dataset.act;
-  if(act==="x"){window.open(`https://x.com/intent/post?text=${encodeURIComponent(s.text+" via @expectedgino")}&url=${encodeURIComponent(s.url)}`,"_blank","noopener");closeMenu();return}
+  e.stopPropagation();lastBtn=btn;shareI=btn.dataset.i;smsg.textContent="";
+  await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);const info=shareInfo(shareI),cv=info.mm?mmCard():shareCard(info.att,info.def);
+  const blobP=new Promise(r=>cv.toBlob(r,"image/png"));CUR={info,cv,blobP};
+  smImg.src=cv.toDataURL("image/png");smImg.alt=info.text;smT.textContent=info.mm?"Share top 5":"Share this radar";
+  let can=false;try{const f=new File([await blobP],info.file,{type:"image/png"});can=!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(_){}
+  smodal.querySelector('[data-act="native"]').hidden=!can;
+  smodal.querySelector('[data-act="copyimg"]').hidden=!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);
+  smodal.querySelector('[data-act="xpost"]').classList.toggle("pri",!can);
+  smodal.hidden=false;document.body.style.overflow="hidden";btn.setAttribute("aria-expanded","true");
+  smodal.querySelector(".sacts button:not([hidden])").focus()}));
+const copyImg=async()=>{try{await navigator.clipboard.write([new ClipboardItem({"image/png":CUR.blobP})]);return true}catch(_){return false}};
+smodal.addEventListener("click",async e=>{
+  if(e.target===smodal||e.target.closest(".sx")){closeMenu();return}
+  const b=e.target.closest(".sacts button");if(!b||!CUR)return;const s=CUR.info,act=b.dataset.act;
+  if(act==="xpost"){const ok=await copyImg();const w=window.open(intent(s),"_blank");if(w)try{w.opener=null}catch(_){}
+    smsg.innerHTML=(ok?`<b>Image copied.</b> In the X post box, press <b>${KEY}</b> to paste it, then post.`:`Your browser wouldn't copy the image. Use <b>Save image</b> and attach it in X.`)+(w?"":` <a href="${intent(s)}" target="_blank" rel="noopener">Open X</a>`);return}
+  if(act==="copyimg"){smsg.innerHTML=(await copyImg())?`<b>Image copied.</b> Paste it anywhere with ${KEY}.`:"Couldn't copy the image in this browser. Use Save image instead.";return}
+  if(act==="x"){window.open(intent(s),"_blank","noopener");return}
   if(act==="copy"){try{await navigator.clipboard.writeText(s.url);smsg.textContent="Link copied."}catch(_){smsg.textContent=s.url}return}
-  await document.fonts.ready;const f=await toFile(s.mm?mmCard():shareCard(s.att,s.def),s.file);
-  if(act==="native"){try{await navigator.share({files:[f],title:"Expected Gino",text:s.text+" "+s.url})}catch(_){}closeMenu();return}
-  if(act==="save"){const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=s.file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);smsg.textContent="Image saved. Attach it to your post."}});
-document.addEventListener("click",e=>{if(!smenu.hidden&&!smenu.contains(e.target))closeMenu()});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!smenu.hidden)closeMenu()});
+  const f=new File([await CUR.blobP],s.file,{type:"image/png"});
+  if(act==="native"){try{await navigator.share({files:[f],title:"Expected Gino",text:s.text+" "+s.url})}catch(_){}return}
+  if(act==="save"){const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=s.file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);smsg.textContent="Image saved."}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!smodal.hidden)closeMenu()});
 }).catch(e=>{document.getElementById("title").textContent="Data failed to load";console.error(e)});
 </script></body></html>
