@@ -62,7 +62,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 @media(max-width:600px){table{font-size:13px}.row{grid-template-columns:7.5em minmax(0,1fr) 4.6em}.fig{min-height:330px}}
 @media(prefers-reduced-motion:reduce){.tip{transition:none}}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.xh{display:inline-flex;align-items:center;gap:6px;font:600 14px Barlow,sans-serif;color:#9fb0c5;text-decoration:none;padding:6px 0}.xh:hover,.xh:focus-visible{color:#eef3f9}
-.rc{position:relative}.rc h2{padding-right:92px}
+.rc{position:relative}.rc h2{padding-right:92px}.mm.rc h2{padding-right:130px}
 .shr{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;gap:6px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font:600 14px Barlow,sans-serif;cursor:pointer;min-height:36px}.shr:hover,.shr[aria-expanded=true]{border-color:var(--a);color:var(--a)}
 .smenu{position:absolute;z-index:25;min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.28)}.smenu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:500 15px Barlow,sans-serif;padding:10px 12px;border-radius:8px;cursor:pointer}.smenu button:hover,.smenu button:focus-visible{background:var(--line)}.smenu .note{margin:4px 12px 6px;min-height:0}.smenu .note:empty{display:none}
 .mm{margin-bottom:20px}.mmbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:12px 0 6px}
@@ -90,7 +90,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <main class="band"><div class="wrap">
 <div class="tog" role="group" aria-label="Radar ratings"><button type="button" id="tRaw" aria-pressed="true">Raw ratings</button><button type="button" id="tAdj" aria-pressed="false">Opponent-adjusted</button><span class="note" id="tNote">As played: no adjustment for opponents faced.</span></div>
 <div class="tog" role="group" aria-label="Radar scale"><button type="button" id="sHist" aria-pressed="true">vs. last 3 seasons</button><button type="button" id="sCur" aria-pressed="false">This season only</button><span class="note" id="sNote"></span></div>
-<section class="card mm" id="mm"><h2>Biggest xG mismatches</h2><p class="sub">Chance quality (5-on-5 expected goals per 60) for every game on the day, on the scale set above. Tap a row to open that matchup.</p>
+<section class="card mm rc" id="mm"><button type="button" class="shr" data-i="mm" aria-haspopup="menu" aria-expanded="false" aria-label="Share top 5"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share top 5</button><h2>Biggest xG mismatches</h2><p class="sub">Chance quality (5-on-5 expected goals per 60) for every game on the day, on the scale set above. Tap a row to open that matchup.</p>
 <div class="mmbar"><div class="seg" id="mmDays" role="group" aria-label="Day"></div><div class="seg" id="mmTabs" role="group" aria-label="View"><button type="button" data-v="all" aria-pressed="true">Overall</button><button type="button" data-v="o" aria-pressed="false">Attack edges</button><button type="button" data-v="d" aria-pressed="false">Defense edges</button></div></div>
 <p class="note" id="mmNote"></p><ol class="mml" id="mmList"></ol></section>
 <div class="radars">
@@ -301,7 +301,7 @@ if(HI)DDESC.fin="Goalie GSAx/100 shots";sH.addEventListener("click",()=>setHist(
 sN.textContent=HI?`Against every team from ${HSPAN} at the same point of the season (${HI.n} games). 100 = better than all ${HI.teams} of them.`:"";
 window.addEventListener("hashchange",()=>{fromHash();render()});
 /* ---- slate mismatches ---- */
-let MMV="all",MMD=null;
+let MMV="all",MMD=null,MMROWS=[];
 const mmDays=document.getElementById("mmDays"),mmList=document.getElementById("mmList"),mmNote=document.getElementById("mmNote");
 document.getElementById("mmTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;MMV=b.dataset.v;drawMM()});
 mmDays.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;MMD=b.dataset.d;drawMM()});
@@ -318,14 +318,14 @@ function drawMM(){
   let rows;
   if(MMV==="all"){
     rows=gs.map(g=>{const ea=opc(g.a,q)-dp(g.h,q),eh=opc(g.h,q)-dp(g.a,q),net=ea-eh,fav=net>=0?g.a:g.h,dog=net>=0?g.h:g.a;
-      return{g,v:Math.abs(net),f:"f1",html:`<span class="t"><b>${esc(NAMES[fav])}</b> edge vs ${esc(NAMES[dog])}<small>${g.a} at ${g.h}${tm(g)} · ${g.a} attack edge ${ea>0?"+":""}${ea}, ${g.h} attack edge ${eh>0?"+":""}${eh}</small></span><span class="track" aria-hidden="true"><span class="net" style="width:${Math.min(100,Math.abs(net)/2)}%"></span></span>`}});
+      return{g,v:Math.abs(net),f:"f1",lbl:`${NAMES[fav]} edge vs ${NAMES[dog]}`,sub:`${g.a} at ${g.h}${tm(g)} · ${g.a} attack edge ${ea>0?"+":""}${ea}, ${g.h} ${eh>0?"+":""}${eh}`,html:`<span class="t"><b>${esc(NAMES[fav])}</b> edge vs ${esc(NAMES[dog])}<small>${g.a} at ${g.h}${tm(g)} · ${g.a} attack edge ${ea>0?"+":""}${ea}, ${g.h} attack edge ${eh>0?"+":""}${eh}</small></span><span class="track" aria-hidden="true"><span class="net" style="width:${Math.min(100,Math.abs(net)/2)}%"></span></span>`}});
     mmNote.textContent="Net edge: one team's attack edge (its attack percentile minus the other defense's) minus the other team's. Bigger = more lopsided game on paper.";
   }else{
     rows=gs.flatMap(g=>[[g.a,g.h,"f1"],[g.h,g.a,"f2"]].map(([at,df,f])=>{const pa=opc(at,q),pd=dp(df,q),e=MMV==="o"?pa-pd:pd-pa,close=Math.abs(pa-pd)<5;
-      return{g,v:e,f,html:`<span class="t"><b>${at} attack</b> vs <b>${df} defense</b><small>${g.a} at ${g.h}${tm(g)} · ${fmt(q,ov(at,q))} xGF/60 vs ${fmt(q,dv(df,q))} xGA/60</small></span><span class="track" role="img" aria-label="${at} attack ${pa} percentile, ${df} defense ${pd} percentile"><span class="span" style="left:${Math.min(pa,pd)}%;width:${Math.abs(pa-pd)}%"></span>${dot(pd,"b",close?13:0)}${dot(pa,"a",close?1:0)}</span>`}}));
+      return{g,v:e,f,pa,pd,lbl:`${at} attack vs ${df} defense`,sub:`${g.a} at ${g.h}${tm(g)} · ${fmt(q,ov(at,q))} xGF/60 vs ${fmt(q,dv(df,q))} xGA/60`,html:`<span class="t"><b>${at} attack</b> vs <b>${df} defense</b><small>${g.a} at ${g.h}${tm(g)} · ${fmt(q,ov(at,q))} xGF/60 vs ${fmt(q,dv(df,q))} xGA/60</small></span><span class="track" role="img" aria-label="${at} attack ${pa} percentile, ${df} defense ${pd} percentile"><span class="span" style="left:${Math.min(pa,pd)}%;width:${Math.abs(pa-pd)}%"></span>${dot(pd,"b",close?13:0)}${dot(pa,"a",close?1:0)}</span>`}}));
     mmNote.innerHTML=`<span class="legend" style="display:inline-flex"><span><span class="sw" style="background:var(--a)"></span>attack percentile</span><span><span class="sw" style="background:var(--b)"></span>defense percentile</span></span>`+(MMV==="o"?" · Attacks most likely to create chances.":" · Defenses most likely to choke off the other attack.");
   }
-  rows.sort((x,y)=>y.v-x.v);rows=rows.slice(0,10);
+  rows.sort((x,y)=>y.v-x.v);rows=rows.slice(0,10);MMROWS=rows;
   mmList.innerHTML=rows.map((r,i)=>`<li><button type="button" class="mr" data-a="${r.g.a}" data-h="${r.g.h}" data-f="${r.f}"><span class="rk">${i+1}</span>${r.html}<span class="gap">${r.v>0?"+":""}${r.v}</span></button></li>`).join("");
 }
 function spokeCtx(k){
@@ -383,7 +383,39 @@ function shareCard(att,def){
   return c;
 }
 const smenu=document.getElementById("smenu"),smsg=document.getElementById("smsg");let shareI=null;
-const shareInfo=i=>{const att=i==="1"?A:B,def=i==="1"?B:A,g=ALL.games.find(q=>q.a===A&&q.h===B);
+function mmCard(){
+  const W=1200,H=675,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  const BG="#0c1a2e",INK="#eef3f9",MUTE="#9fb0c5",GRID="#24304a",CA="#338ced",CD="#e76624",BC='"Barlow Condensed",Barlow,sans-serif',BR='Barlow,sans-serif';
+  x.fillStyle=BG;x.fillRect(0,0,W,H);x.textBaseline="alphabetic";
+  x.font=`700 30px ${BC}`;x.fillStyle="#6aabf1";x.fillText("x",64,70);const xw=x.measureText("x").width;x.fillStyle=INK;x.fillText("Gino",64+xw,70);
+  x.font=`700 58px ${BC}`;x.fillStyle=INK;x.fillText("Biggest xG mismatches",64,140);
+  const dd=new Date(MMD+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"});
+  const sub={all:"Overall: net chance-quality edge",o:"Attack edges: strong attacks vs weak defenses",d:"Defense edges: strong defenses vs weak attacks"}[MMV];
+  x.font=`500 22px ${BR}`;x.fillStyle=MUTE;x.fillText(`${dd} · ${sub}`,64,180);
+  const T0=650,T1=1030;
+  if(MMV!=="all"){x.textAlign="right";x.font=`500 18px ${BR}`;let lx=1136;[["defense",CD],["attack",CA]].forEach(([t,col])=>{x.fillStyle=MUTE;x.fillText(t,lx,180);lx-=x.measureText(t).width+8;x.fillStyle=col;x.beginPath();x.arc(lx-6,174,7,0,7);x.fill();lx-=30});x.textAlign="left"}
+  const rows=MMROWS.slice(0,5);let y=228;
+  rows.forEach((r,i)=>{
+    x.strokeStyle=GRID;x.lineWidth=1;x.beginPath();x.moveTo(64,y);x.lineTo(1136,y);x.stroke();
+    x.font=`700 34px ${BC}`;x.fillStyle=MUTE;x.fillText(String(i+1),64,y+48);
+    x.font=`600 24px ${BR}`;x.fillStyle=INK;x.fillText(r.lbl,110,y+36,T0-140);
+    x.font=`400 18px ${BR}`;x.fillStyle=MUTE;x.fillText(r.sub.replace(/ · .*$/,""),110,y+62,T0-140);
+    const ty=y+40;x.strokeStyle=GRID;x.lineWidth=4;x.lineCap="round";x.beginPath();x.moveTo(T0,ty);x.lineTo(T1,ty);x.stroke();
+    const px=p=>T0+(T1-T0)*p/100;
+    if(MMV==="all"){x.strokeStyle=CA;x.lineWidth=12;x.beginPath();x.moveTo(T0,ty);x.lineTo(T0+(T1-T0)*Math.min(1,r.v/200),ty);x.stroke()}
+    else{x.strokeStyle="rgba(238,243,249,.35)";x.lineWidth=4;x.beginPath();x.moveTo(px(r.pa),ty);x.lineTo(px(r.pd),ty);x.stroke();
+      [[r.pd,CD],[r.pa,CA]].forEach(([p,col])=>{x.beginPath();x.arc(px(p),ty,9,0,7);x.fillStyle=col;x.fill();x.lineWidth=3;x.strokeStyle=BG;x.stroke()})}
+    x.lineCap="butt";x.textAlign="right";x.font=`700 40px ${BC}`;x.fillStyle=INK;x.fillText((r.v>0?"+":"")+r.v,1136,y+52);x.textAlign="left";
+    y+=74});
+  if(!rows.length){x.font=`500 24px ${BR}`;x.fillStyle=MUTE;x.fillText("No games that day.",64,300)}
+  x.strokeStyle=GRID;x.lineWidth=1;x.beginPath();x.moveTo(64,y);x.lineTo(1136,y);x.stroke();
+  x.font=`600 22px ${BR}`;x.fillStyle=INK;x.fillText("expectedgino.com",64,H-44);const uw=x.measureText("expectedgino.com").width;x.font=`500 22px ${BR}`;x.fillStyle=MUTE;x.fillText("  ·  @expectedgino",64+uw,H-44);
+  x.textAlign="right";x.font=`400 17px ${BR}`;x.fillText((HIST?`Percentiles vs. ${HSPAN}, same point of season`:"Percentiles vs. this season")+(ADJ?", opp.-adjusted":""),1136,H-44);x.textAlign="left";
+  return c;
+}
+const MMNAME={all:"Overall",o:"Attack edges",d:"Defense edges"};
+const shareInfo=i=>{if(i==="mm"){const dd=new Date(MMD+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});return{mm:true,url:location.origin+"/",text:`Biggest xG mismatches, ${dd}: ${MMNAME[MMV].toLowerCase()}`,file:`xg-mismatches-${MMD}-${MMNAME[MMV].toLowerCase().replace(" ","-")}.png`}}
+const att=i==="1"?A:B,def=i==="1"?B:A,g=ALL.games.find(q=>q.a===A&&q.h===B);
   const url=location.origin+(g?`/games/${g.date}-${A.toLowerCase()}-at-${B.toLowerCase()}/`:`/#${A.toLowerCase()}-${B.toLowerCase()}`);
   return{att,def,url,text:`${NAMES[att]} attack vs ${NAMES[def]} defense — ${NAMES[A]} at ${NAMES[B]} matchup radar`,file:`${att}-attack-vs-${def}-defense.png`.toLowerCase()}};
 const toFile=(cv,name)=>new Promise(r=>cv.toBlob(b=>r(new File([b],name,{type:"image/png"})),"image/png"));
@@ -391,7 +423,7 @@ const closeMenu=()=>{smenu.hidden=true;document.querySelectorAll(".shr").forEach
 document.querySelectorAll(".shr").forEach(btn=>btn.addEventListener("click",async e=>{
   e.stopPropagation();if(!smenu.hidden&&shareI===btn.dataset.i){closeMenu();return}
   shareI=btn.dataset.i;smsg.textContent="";
-  let can=false;try{await document.fonts.ready;const f=await toFile((()=>{const q=shareInfo(shareI);return shareCard(q.att,q.def)})(),"t.png");can=!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(_){}
+  let can=false;try{await document.fonts.ready;const f=await toFile((()=>{const q=shareInfo(shareI);return q.mm?mmCard():shareCard(q.att,q.def)})(),"t.png");can=!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(_){}
   smenu.querySelector('[data-act="native"]').hidden=!can;
   const r=btn.getBoundingClientRect(),pr=smenu.offsetParent?smenu.offsetParent.getBoundingClientRect():{left:0,top:0};
   smenu.hidden=false;const mw=smenu.offsetWidth;
@@ -401,7 +433,7 @@ smenu.addEventListener("click",async e=>{const b=e.target.closest("button");if(!
   const s=shareInfo(shareI),act=b.dataset.act;
   if(act==="x"){window.open(`https://x.com/intent/post?text=${encodeURIComponent(s.text+" via @expectedgino")}&url=${encodeURIComponent(s.url)}`,"_blank","noopener");closeMenu();return}
   if(act==="copy"){try{await navigator.clipboard.writeText(s.url);smsg.textContent="Link copied."}catch(_){smsg.textContent=s.url}return}
-  await document.fonts.ready;const f=await toFile(shareCard(s.att,s.def),s.file);
+  await document.fonts.ready;const f=await toFile(s.mm?mmCard():shareCard(s.att,s.def),s.file);
   if(act==="native"){try{await navigator.share({files:[f],title:"Expected Gino",text:s.text+" "+s.url})}catch(_){}closeMenu();return}
   if(act==="save"){const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=s.file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);smsg.textContent="Image saved. Attach it to your post."}});
 document.addEventListener("click",e=>{if(!smenu.hidden&&!smenu.contains(e.target))closeMenu()});
