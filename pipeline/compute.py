@@ -352,6 +352,11 @@ def run(season, games_sched, goalie_rows, out, odds=None):
     T, G = metrics(df, toi, pens, goalie_rows)
     hist = hist_scale(T, G, df)
     logs = game_logs(df, games_sched, G)
+    # penalty involvement: penalties drawn plus taken per 60 (backtest: both teams in the top third -> ~1.4 more
+    # penalties than an average game; both in the bottom third -> ~1 fewer; no reliable change in total goals)
+    hrs = toi.groupby("home").sec.sum().add(toi.groupby("away").sec.sum(), fill_value=0) / 3600
+    inv = pens.groupby("taken").size().add(pens.groupby("drawn").size(), fill_value=0)
+    for t in T: T[t]["pinv"] = round(float(inv.get(t, 0) / hrs[t]), 2)
     for t in T: T[t]["log"] = logs.get(t)
     today = dt.date.today().isoformat()
     upcoming = [dict(id=g["id"], date=g["date"], a=g["away"], h=g["home"], start=g.get("start"), line=line((odds or {}).get(g["id"]))) for g in games_sched
