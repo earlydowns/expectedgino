@@ -61,7 +61,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 @media(max-width:820px){.radars,.edges{grid-template-columns:minmax(0,1fr)}.score{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){table{font-size:13px}.row{grid-template-columns:7.5em minmax(0,1fr) 4.6em}.fig{min-height:330px}}
 @media(prefers-reduced-motion:reduce){.tip{transition:none}}
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.xh{display:inline-flex;align-items:center;gap:6px;font:600 14px Barlow,sans-serif;color:#9fb0c5;text-decoration:none;padding:6px 0}.xh:hover,.xh:focus-visible{color:#eef3f9}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}.xh{display:inline-flex;align-items:center;gap:6px;font:600 14px Barlow,sans-serif;color:#9fb0c5;text-decoration:none;padding:6px 0}.xh:hover,.xh:focus-visible{color:#eef3f9}
 .rc{position:relative}.rc h2{padding-right:92px}.mm.rc h2{padding-right:130px}
 .shr{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;gap:6px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font:600 14px Barlow,sans-serif;cursor:pointer;min-height:36px}.shr:hover,.shr[aria-expanded=true]{border-color:var(--a);color:var(--a)}
 .smenu{position:absolute;z-index:25;min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.28)}.smenu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:500 15px Barlow,sans-serif;padding:10px 12px;border-radius:8px;cursor:pointer}.smenu button:hover,.smenu button:focus-visible{background:var(--line)}.smenu .note{margin:4px 12px 6px;min-height:0}.smenu .note:empty{display:none}
@@ -73,12 +73,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 .mr .gap{font:700 22px "Barlow Condensed",sans-serif;text-align:right}.mr .track .span{position:absolute;top:14px;height:3px;border-radius:2px;background:var(--ink);opacity:.35}.mr .track .net{position:absolute;left:0;top:11px;height:9px;border-radius:0 5px 5px 0;background:var(--a);opacity:.8}
 .mr .track{margin:0 9px}.mml .empty{padding:14px 0;color:var(--mute)}
 @media(max-width:600px){.mr{grid-template-columns:1.6em minmax(0,1fr) 3em}.mr .track{grid-column:2/4;grid-row:2}}
-.nav{display:flex;gap:2px;margin:0 0 14px;border-bottom:1px solid #26324a}.nav a{color:#9fb0c5;text-decoration:none;font:600 16px Barlow,sans-serif;padding:8px 14px 10px;border-bottom:2px solid transparent;margin-bottom:-1px}.nav a:first-child{padding-left:0}.nav a:hover{color:#eef3f9}.nav a[aria-current=page]{color:#eef3f9;border-bottom-color:#6aabf1}
+.navrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding-bottom:16px;border-bottom:1px solid #26324a}.nav{display:flex;gap:8px}.nav a,.follow{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 18px;border-radius:999px;border:1px solid #35425c;color:#eef3f9;text-decoration:none;font:700 17px "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase}.nav a:hover,.follow:hover{border-color:#6aabf1}.nav a[aria-current=page]{background:#eef3f9;color:#0c1a2e;border-color:#eef3f9}.follow{font:500 15px Barlow,sans-serif;letter-spacing:0;text-transform:none}.follow b{font-weight:700}.upd{font:500 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:#9fb0c5}
 body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{display:none!important}
 </style></head><body data-a="EDM" data-h="CHI">
 <header class="band"><div class="wrap">
-<div class="top"><a class="brand" href="/" aria-label="Expected Gino home"><span><span class="bx">x</span>Gino</span> <span class="bfull">Expected Gino</span></a><a class="xh" href="https://x.com/expectedgino" rel="me noopener" target="_blank" aria-label="Expected Gino on X"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18.1h1.7L6.3 3.8H4.5l13.3 16.3Z"/></svg>@expectedgino</a></div>
-<nav class="nav" aria-label="Sections"><a href="/" id="navG">Games</a><a href="/mismatches/" id="navM">Mismatches</a></nav>
+<div class="top"><a class="brand" href="/" aria-label="Expected Gino home"><span><span class="bx">x</span>Gino</span> <span class="bfull">Expected Gino</span></a><span class="upd" id="upd"></span></div>
+<div class="navrow"><nav class="nav" aria-label="Sections"><a href="/" id="navG">Games</a><a href="/mismatches/" id="navM">Mismatches</a></nav><a class="follow" href="https://x.com/expectedgino" rel="me noopener" target="_blank"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18.1h1.7L6.3 3.8H4.5l13.3 16.3Z"/></svg>Follow <b>@expectedgino</b></a></div>
 <div class="games gv" id="games" aria-label="Game slate"></div>
 <h1 id="title">NHL matchup radar</h1>
 <p class="odds gv" id="odds"></p>
@@ -166,7 +166,7 @@ const DEF={
 const fmt=(k,v)=>k==="vol"?v.toFixed(1):(k==="fin"?(v>0?"+":"")+v.toFixed(2):v.toFixed(2));
 const G={};
 const gl=t=>GOAL.filter(g=>g.team===t).sort((x,y)=>y.gs-x.gs||y.toi-x.toi);
-let ADJ=false,HIST=true;const VIEW=document.body.dataset.view==="mm"?"mm":"games";document.getElementById(VIEW==="mm"?"navM":"navG").setAttribute("aria-current","page");
+let ADJ=false,HIST=true;const VIEW=document.body.dataset.view==="mm"?"mm":"games";{const u=document.getElementById("upd"),f=o=>new Date(o).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"});try{u.textContent=`thru ${new Date(ALL.asof+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})} · updated ${f(ALL.generated)}`}catch(_){}}document.getElementById(VIEW==="mm"?"navM":"navG").setAttribute("aria-current","page");
 const ov=(t,k)=>ADJ?D[t].oa[k]:D[t].o[k];const opc=(t,k)=>HIST?(ADJ?D[t].oah:D[t].oh)[k]:(ADJ?D[t].oap[k]:D[t].op[k]);
 const dv=(t,k)=>k==="fin"?(G[t]?(HIST&&HI?G[t].g100||0:G[t].g60):0):(ADJ?D[t].da[k]:D[t].d[k]);
 const dp=(t,k)=>k==="fin"?(G[t]?(HIST&&HI?(G[t].hpctl??50):G[t].pctl):50):HIST?(ADJ?D[t].dah:D[t].dh)[k]:(ADJ?D[t].dap[k]:D[t].dp[k]);
