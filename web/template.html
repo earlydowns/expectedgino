@@ -70,7 +70,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <div class="games" id="games" aria-label="Game slate"></div>
 <h1 id="title">NHL matchup radar</h1>
 <p class="odds" id="odds"></p>
-<p>Built on our own expected-goals model from NHL play-by-play. Each radar lays one team's attack over the other team's defense, as league percentiles (100 = best in the NHL). Where the attack's shape pokes outside the defense's shape, the attack has the edge.</p>
+<p>Built on our own expected-goals model from NHL play-by-play. Each radar lays one team's attack over the other team's defense as percentiles. By default they're measured against the last three seasons at the same point of the year, so a long spoke means good by any recent standard, not just good this year. Where the attack's shape pokes outside the defense's shape, the attack has the edge.</p>
 <div class="pick">
 <div class="side"><label><span id="gaL">Road goalie</span><select id="ga"></select></label></div>
 <div class="side"><label><span id="gbL">Home goalie</span><select id="gb"></select></label></div>
@@ -80,6 +80,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 </div></header>
 <main class="band"><div class="wrap">
 <div class="tog" role="group" aria-label="Radar ratings"><button type="button" id="tRaw" aria-pressed="true">Raw ratings</button><button type="button" id="tAdj" aria-pressed="false">Opponent-adjusted</button><span class="note" id="tNote">As played: no adjustment for opponents faced.</span></div>
+<div class="tog" role="group" aria-label="Radar scale"><button type="button" id="sHist" aria-pressed="true">vs. last 3 seasons</button><button type="button" id="sCur" aria-pressed="false">This season only</button><span class="note" id="sNote"></span></div>
 <div class="radars">
 <section class="card rc"><button type="button" class="shr" data-i="1" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2 id="h1"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l1"></div><div class="fig" id="f1"><svg></svg><div class="tip"></div></div></section>
 <section class="card rc"><button type="button" class="shr" data-i="2" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2 id="h2"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l2"></div><div class="fig" id="f2"><svg></svg><div class="tip"></div></div></section>
@@ -91,7 +92,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 <section class="card"><h2 id="e1h"></h2><p class="sub">Percentile gap between attack and defense, labeled with whoever holds the edge (within 10 = even).</p><div id="e1"></div></section>
 <section class="card"><h2 id="e2h"></h2><p class="sub">Percentile gap between attack and defense, labeled with whoever holds the edge (within 10 = even).</p><div id="e2"></div></section>
 </div>
-<section class="card" style="margin-top:20px"><h2>The numbers</h2><p class="sub">Raw values with league percentile in brackets. Rates are per 60 minutes of that game state. The goaltending row uses the goalies picked above.</p><div class="scroll"><table id="tbl"></table></div></section>
+<section class="card" style="margin-top:20px"><h2>The numbers</h2><p class="sub">Raw values with percentile in brackets, on the scale chosen above the radars. Rates are per 60 minutes of that game state. The goaltending row uses the goalies picked above.</p><div class="scroll"><table id="tbl"></table></div></section>
 <section class="method" style="margin-top:24px">
 <h2>How it's built</h2>
 <details open><summary>Categories and what they measure</summary><ul>
@@ -118,8 +119,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 </ul></details>
 <details><summary>Caveats worth knowing</summary><ul>
 <li><b>Finishing and goaltending are the noisiest numbers.</b> Shooting results swing on luck over 25-ish games; goalie GSAx is steadier but still needs a big sample.</li>
-<li>No adjustment yet for opponent strength or for which skaters are in the lineup.</li>
-<li>Percentiles are ranks among 32 teams, so a small raw gap in a tightly bunched category can look like a big percentile gap. The table keeps the raw numbers.</li>
+<li>No adjustment for which skaters are in the lineup.</li>
+<li><b>Two scales.</b> The default compares each team with all 96 team-seasons from the last three seasons at the same number of games played, matched because early-season numbers spread wider than full-season ones. That keeps a hot start from reading as a sure thing, and gaps between teams mean something. "This season only" ranks the 32 current teams, so 1st always shows as 100 even when 1st and 2nd are nearly tied.</li><li>On the historical scale, league-wide shifts show up in both teams at once. This season attacks (and power plays) are running a little hotter than recent years, so attack spokes sit slightly longer and defense spokes slightly shorter for everyone.</li><li>The goaltending spoke ranks the picked goalie among this season's goalies in both views.</li><li>The historical window moves forward each summer: always the three most recent completed seasons, since tactics and officiating change.</li>
 <li>Game chips show the next three days of the schedule. Team A is the road team; home ice is not added to the radar.</li>
 </ul></details>
 <p class="note" id="asof">Data: NHL public play-by-play and goalie summary. Expected goals and all derived rates are this site's own model.</p>
@@ -127,7 +128,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 </section>
 </div></main>
 <div class="smenu" id="smenu" role="menu" hidden><button type="button" role="menuitem" data-act="native">Share image…</button><button type="button" role="menuitem" data-act="x">Post on X</button><button type="button" role="menuitem" data-act="save">Save image</button><button type="button" role="menuitem" data-act="copy">Copy link</button><p class="note" id="smsg" aria-live="polite"></p></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="shT" hidden><button type="button" class="x" id="shX" aria-label="Close">×</button><h3 id="shT"></h3><p id="shA"></p><p id="shB"></p><p class="note">Percentiles: 100 = best in the NHL on that side. Where the attack's shape reaches past the defense's, the attack has the edge.</p></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="shT" hidden><button type="button" class="x" id="shX" aria-label="Close">×</button><h3 id="shT"></h3><p id="shA"></p><p id="shB"></p><p class="note">Percentiles: 100 = best on that side, on the scale set above the radars. Where the attack's shape reaches past the defense's, the attack has the edge.</p></div>
 <script>
 fetch("/data/nhl.json?v=__VER__").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
 
@@ -149,10 +150,12 @@ const DEF={
 const fmt=(k,v)=>k==="vol"?v.toFixed(1):(k==="fin"?(v>0?"+":"")+v.toFixed(2):v.toFixed(2));
 const G={};
 const gl=t=>GOAL.filter(g=>g.team===t).sort((x,y)=>y.gs-x.gs||y.toi-x.toi);
-let ADJ=false;
-const ov=(t,k)=>ADJ?D[t].oa[k]:D[t].o[k];const opc=(t,k)=>ADJ?D[t].oap[k]:D[t].op[k];
+let ADJ=false,HIST=true;
+const ov=(t,k)=>ADJ?D[t].oa[k]:D[t].o[k];const opc=(t,k)=>HIST?(ADJ?D[t].oah:D[t].oh)[k]:(ADJ?D[t].oap[k]:D[t].op[k]);
 const dv=(t,k)=>k==="fin"?(G[t]?G[t].g60:0):(ADJ?D[t].da[k]:D[t].d[k]);
-const dp=(t,k)=>k==="fin"?(G[t]?G[t].pctl:50):(ADJ?D[t].dap[k]:D[t].dp[k]);
+const dp=(t,k)=>k==="fin"?(G[t]?G[t].pctl:50):HIST?(ADJ?D[t].dah:D[t].dh)[k]:(ADJ?D[t].dap[k]:D[t].dp[k]);
+const HI=ALL.hist,SZ=x=>{x=String(x);return x.slice(0,4)+"-"+x.slice(6)},HSPAN=HI?`${SZ(HI.seasons[0])} to ${SZ(HI.seasons[HI.seasons.length-1])}`:"",HSTART=HI?SZ(HI.seasons[0]):"";
+const hflag=(t,sd,k)=>{if(!HIST||k==="fin"&&sd==="d")return"";const f=((D[t].hx||{})[ADJ?(sd==="o"?"oa":"da"):sd]||{})[k];return f?` · ${f==="best"?"best":"worst"} of any team at this point since ${HSTART}`:""};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const teams=Object.keys(D).sort((x,y)=>NAMES[x].localeCompare(NAMES[y]));
 const PRE=document.body.dataset;let A=PRE.a||(ALL.games[0]||{}).a||"CAR",B=PRE.h||(ALL.games[0]||{}).h||"NJD";
@@ -177,7 +180,7 @@ function radar(id,att,def,ca,cd){
     h+=dot(def,"d",cd)+dot(att,"o",ca);
     s.innerHTML=h;
     s.querySelectorAll(".hit").forEach(c=>{
-      c.addEventListener("mouseenter",()=>{const t=c.dataset.t,sd=c.dataset.s,k=c.dataset.k;const who=(sd==="d"&&k==="fin"&&G[t])?G[t].name:NAMES[t];tip.textContent=`${who} · ${(sd==="o"?ODESC:DDESC)[k]}: ${fmt(k,sd==="o"?ov(t,k):dv(t,k))} (${sd==="o"?opc(t,k):dp(t,k)} pctl)`;tip.style.left=Math.min(Math.max(+c.getAttribute("cx")-90,0),W-200)+"px";tip.style.top=(+c.getAttribute("cy")-36)+"px";tip.style.opacity=1});
+      c.addEventListener("mouseenter",()=>{const t=c.dataset.t,sd=c.dataset.s,k=c.dataset.k;const who=(sd==="d"&&k==="fin"&&G[t])?G[t].name:NAMES[t];tip.textContent=`${who} · ${(sd==="o"?ODESC:DDESC)[k]}: ${fmt(k,sd==="o"?ov(t,k):dv(t,k))} (${sd==="o"?opc(t,k):dp(t,k)} pctl)${hflag(t,sd,k)}`;tip.style.left=Math.min(Math.max(+c.getAttribute("cx")-90,0),W-200)+"px";tip.style.top=(+c.getAttribute("cy")-36)+"px";tip.style.opacity=1});
       c.addEventListener("mouseleave",()=>{tip.style.opacity=0});
       c.addEventListener("click",ev=>{ev.stopPropagation();c.dispatchEvent(new Event("mouseenter"));clearTimeout(c._t);c._t=setTimeout(()=>{tip.style.opacity=0},3500)});
     });
@@ -278,6 +281,11 @@ const tR=document.getElementById("tRaw"),tA=document.getElementById("tAdj");
 const setAdj=v=>{ADJ=v;tR.setAttribute("aria-pressed",String(!v));tA.setAttribute("aria-pressed",String(v));
   document.getElementById("tNote").textContent=v?"Half-strength adjustment for opponents faced (the setting that backtested best). Finishing, goalie and penalties are unadjusted.":"As played: no adjustment for opponents faced.";render()};
 tR.addEventListener("click",()=>setAdj(false));tA.addEventListener("click",()=>setAdj(true));
+const sH=document.getElementById("sHist"),sC=document.getElementById("sCur"),sN=document.getElementById("sNote");
+const setHist=v=>{HIST=v&&!!HI;sH.setAttribute("aria-pressed",String(HIST));sC.setAttribute("aria-pressed",String(!HIST));
+  sN.textContent=HIST?`Against every team from ${HSPAN} at the same point of the season (${HI.n} games). 100 = better than all ${HI.teams} of them.`:"Against the other 31 teams this season. 100 = best in the NHL right now.";render()};
+sH.addEventListener("click",()=>setHist(true));sC.addEventListener("click",()=>setHist(false));if(!HI){sH.hidden=true;sC.hidden=true}
+sN.textContent=HI?`Against every team from ${HSPAN} at the same point of the season (${HI.n} games). 100 = better than all ${HI.teams} of them.`:"";
 window.addEventListener("hashchange",()=>{fromHash();render()});
 render();
 
@@ -295,7 +303,7 @@ function shareCard(att,def){
   x.font=`700 72px ${BC}`;x.fillStyle=CA;x.fillText(`${att} attack`,64,240);x.fillStyle=INK;x.fillText(`vs `,64,320);const vw=x.measureText("vs ").width;x.fillStyle=CD;x.fillText(`${def} defense`,64+vw,320);
   const sw=(col,txt,y)=>{x.fillStyle=col;x.beginPath();x.roundRect(64,y-15,18,18,4);x.fill();x.font=`500 22px ${BR}`;x.fillStyle=INK;x.fillText(txt,94,y)};
   sw(CA,`${NAMES[att]} attack`,388);sw(CD,`${NAMES[def]} defense`,424);
-  x.font=`400 19px ${BR}`;x.fillStyle=MUTE;x.fillText("League percentiles (100 = best in the NHL)."+(ADJ?" Opponent-adjusted.":""),64,476);
+  x.font=`400 19px ${BR}`;x.fillStyle=MUTE;x.fillText((HIST?`Percentiles vs. ${HSPAN}, same point of season.`:"League percentiles this season (100 = best).")+(ADJ?" Opp.-adjusted.":""),64,476);
   x.fillText(`Where ${att===A?"blue":"orange"} reaches past ${att===A?"orange":"blue"}, ${att} has the edge.`,64,504);
   x.font=`600 22px ${BR}`;x.fillStyle=INK;x.fillText("expectedgino.com",64,H-56);const uw=x.measureText("expectedgino.com").width;x.font=`500 22px ${BR}`;x.fillStyle=MUTE;x.fillText("  ·  @expectedgino",64+uw,H-56);
   const cx=890,cy=350,R=185,ang=i=>-Math.PI/2+i*2*Math.PI/K.length,pt=(i,p)=>[cx+Math.cos(ang(i))*R*p/100,cy+Math.sin(ang(i))*R*p/100];

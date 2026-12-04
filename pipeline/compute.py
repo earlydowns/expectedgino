@@ -234,10 +234,36 @@ def line(o):
             out["total"] = float(ou["qualifier"][1:]); out["over" if ou["qualifier"][0] == "O" else "under"] = int(ou["value"])
     return out
 
+def hist_scale(T):
+    """Place each team's spokes in the historical reference: all team-seasons from the last
+    three completed seasons, measured at the same number of games played. 100 = better than
+    every one of them. Returns the checkpoint used and the seasons, or None if no table."""
+    path = os.path.join(HERE, "hist_ref.json")
+    if not os.path.exists(path): return None
+    H = json.load(open(path))
+    gp = float(np.median([t["gp"] for t in T.values()]))
+    n = min(H["checkpoints"], key=lambda c: abs(c - gp))
+    R = H["ref"][str(n)]
+    for side, out, hib in (("o", "oh", True), ("d", "dh", False), ("oa", "oah", True), ("da", "dah", False)):
+        for k, ref in R[side].items():
+            ref = np.asarray(ref); m = len(ref)
+            for t in T:
+                v = T[t][side][k]
+                lo, hi = np.searchsorted(ref, v, "left"), np.searchsorted(ref, v, "right")
+                below = (lo + hi) / 2                     # ties count half
+                p = below / m if hib else (m - below) / m
+                T[t].setdefault(out, {})[k] = int(round(100 * p))
+                if (hib and v > ref[-1]) or (not hib and v < ref[0]):
+                    T[t].setdefault("hx", {}).setdefault(side, {})[k] = "best"
+                elif (hib and v < ref[0]) or (not hib and v > ref[-1]):
+                    T[t].setdefault("hx", {}).setdefault(side, {})[k] = "worst"
+    return dict(n=n, seasons=H["seasons"], teams=len(R["o"]["qual"]))
+
 def run(season, games_sched, goalie_rows, out, odds=None):
     df, toi, pens = parse(load_games(season))
     df = add_xg(df)
     T, G = metrics(df, toi, pens, goalie_rows)
+    hist = hist_scale(T)
     today = dt.date.today().isoformat()
     upcoming = [dict(id=g["id"], date=g["date"], a=g["away"], h=g["home"], start=g.get("start"), line=line((odds or {}).get(g["id"]))) for g in games_sched
                 if g["date"] >= today and g["state"] not in ("OFF", "FINAL")]
@@ -274,7 +300,7 @@ def run(season, games_sched, goalie_rows, out, odds=None):
         print(f"  starter projections failed; continuing without ({ex})")
     data = dict(season=season, asof=str(df.date.max()), games_counted=int(df.game.nunique()),
                 generated=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
-                teams=T, goalies=G, league=dict(pace=round(float(np.mean([t["s"]["pace"] for t in T.values()])), 1), home_xg=round(float(100 * df[df.ev5 & (df.ishome == 1)].xg.sum() / df[df.ev5].xg.sum()), 1)), games=[g for g in upcoming if g["date"] in days])
+                hist=hist, teams=T, goalies=G, league=dict(pace=round(float(np.mean([t["s"]["pace"] for t in T.values()])), 1), home_xg=round(float(100 * df[df.ev5 & (df.ishome == 1)].xg.sum() / df[df.ev5].xg.sum()), 1)), games=[g for g in upcoming if g["date"] in days])
     # sanity checks before publishing
     assert len(T) == 32, f"expected 32 teams, got {len(T)}"
     assert sum(t["gd"] for t in T.values()) == 0, "goal differential does not net to zero"

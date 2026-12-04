@@ -45,6 +45,15 @@ This retrains the logistic-regression xG model on the given seasons, tests it on
 score-and-venue weights and reruns the backtest. Current model: trained 2022-23 to 2024-25, tested on 2025-26
 (AUC 0.748). Backtest: after 25 games, adjusted xG share predicts rest-of-season goal share at r = 0.67, against 0.59 for goal share.
 
+**Historical radar scale.** The radar defaults to percentiles against the last three completed seasons at the same
+number of games played (`pipeline/hist_ref.json`, built from local `cache/history`). Each summer, roll the window
+forward (after retraining, since the values depend on the xG model):
+```
+python scripts/research/hist_reference.py 20242025 20252026 20262027
+```
+Takes about 4 minutes. If the file is missing, the site falls back to this-season percentiles and hides the toggle.
+The goaltending spoke always ranks among this season's goalies.
+
 ## Deploying (not done yet)
 `wrangler.jsonc` is ready but not connected. When expectedgino.com is registered: in Cloudflare go to
 Workers & Pages → Create → import this GitHub repo. Every push to `main` deploys from then on.
