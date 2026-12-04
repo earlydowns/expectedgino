@@ -21,7 +21,7 @@ def schedule(season, today):
     """All regular-season games of the season, walking week by week."""
     start = f"{str(season)[:4]}-09-20"
     games, date, seen = [], start, set()
-    end = (today + dt.timedelta(days=10)).isoformat()
+    end = (today + dt.timedelta(days=17)).isoformat()   # far enough for each team's next 5
     while date and date <= end and date not in seen:
         seen.add(date)
         wk_end = (dt.date.fromisoformat(date) + dt.timedelta(days=6))
@@ -43,7 +43,8 @@ def schedule(season, today):
                 if g.get("gameType") == 2 and g["season"] == season:
                     games.append({"id": g["id"], "date": w["date"], "away": g["awayTeam"]["abbrev"],
                                   "home": g["homeTeam"]["abbrev"], "state": g.get("gameState"),
-                                  "start": g.get("startTimeUTC")})
+                                  "start": g.get("startTimeUTC"), "as": g["awayTeam"].get("score"),
+                                  "hs": g["homeTeam"].get("score"), "lpt": (g.get("gameOutcome") or {}).get("lastPeriodType")})
         date = wk.get("nextStartDate")
     return games
 

@@ -283,11 +283,76 @@ def hist_scale(T, G=None, df=None):
         if src.get("g"): ctx[span]["g"] = stat(src["g"])
     return dict(n=n, full=H["checkpoints"][-1], seasons=H["seasons"], teams=len(R["o"]["qual"]), goalies=len(R.get("g", [])), ctx=ctx)
 
+# arena locations (lat, lon) and standard UTC offset, for travel and time-zone changes
+ARENA = {"ANA":(33.808,-117.877,-8),"BOS":(42.366,-71.062,-5),"BUF":(42.875,-78.876,-5),"CAR":(35.803,-78.722,-5),
+ "CBJ":(39.969,-83.006,-5),"CGY":(51.037,-114.052,-7),"CHI":(41.881,-87.674,-6),"COL":(39.749,-105.008,-7),
+ "DAL":(32.790,-96.810,-6),"DET":(42.341,-83.055,-5),"EDM":(53.547,-113.498,-7),"FLA":(26.158,-80.326,-5),
+ "LAK":(34.043,-118.267,-8),"MIN":(44.945,-93.101,-6),"MTL":(45.496,-73.569,-5),"NSH":(36.159,-86.779,-6),
+ "NJD":(40.734,-74.171,-5),"NYI":(40.723,-73.591,-5),"NYR":(40.750,-73.993,-5),"OTT":(45.297,-75.927,-5),
+ "PHI":(39.901,-75.172,-5),"PIT":(40.439,-79.989,-5),"SEA":(47.622,-122.354,-8),"SJS":(37.333,-121.901,-8),
+ "STL":(38.627,-90.203,-6),"TBL":(27.943,-82.452,-5),"TOR":(43.643,-79.379,-5),"UTA":(40.768,-111.901,-7),
+ "VAN":(49.278,-123.109,-8),"VGK":(36.103,-115.178,-8),"WSH":(38.898,-77.021,-5),"WPG":(49.893,-97.144,-6)}
+
+def miles(a, b):
+    (la1, lo1, _), (la2, lo2, _) = ARENA[a], ARENA[b]
+    p1, p2, dl = np.radians(la1), np.radians(la2), np.radians(lo2 - lo1)
+    c = np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2
+    return int(round(3958.8 * 2 * np.arcsin(np.sqrt(c))))
+
+def game_logs(df, games_sched, G, n_last=10, n_next=5):
+    """Per team: last n finished games with result, 5v5 score-adjusted xG share, all-situation xG and goals,
+    starting goalie GSAx; next n games with rest days, back-to-backs and travel from the previous city."""
+    gname = {g["id"]: g["name"] for g in G}
+    e = df[df.ev.isin(UNB)].copy()
+    e["axg"] = e.xg * sv_w(e, "xg")
+    by = {}
+    for (gm, tm), x in e.groupby(["game", "team"]):
+        by[(gm, tm)] = x
+    sched = sorted([g for g in games_sched], key=lambda g: (g["date"], g.get("start") or ""))
+    out = {}
+    for tm in ARENA:
+        mine = [g for g in sched if tm in (g["away"], g["home"])]
+        done = [g for g in mine if g["state"] in ("OFF", "FINAL") and g.get("as") is not None]
+        todo = [g for g in mine if g["state"] not in ("OFF", "FINAL")]
+        def ctx(g, prev):
+            loc = g["home"]
+            if prev is None: return dict(rest=None, b2b=False, mi=0, tz=0)
+            rest = (dt.date.fromisoformat(g["date"]) - dt.date.fromisoformat(prev["date"])).days
+            return dict(rest=rest, b2b=rest == 1, mi=miles(prev["home"], loc), tz=ARENA[loc][2] - ARENA[prev["home"]][2])
+        last = []
+        idx = {g["id"]: i for i, g in enumerate(mine)}
+        for g in done[-n_last:]:
+            home = g["home"] == tm; opp = g["away"] if home else g["home"]
+            gf, ga = (g["hs"], g["as"]) if home else (g["as"], g["hs"])
+            mf, mo = by.get((g["id"], tm)), by.get((g["id"], opp))
+            if mf is None or mo is None: continue
+            f5, o5 = mf[mf.ev5].axg.sum(), mo[mo.ev5].axg.sum()
+            # starting goalie: faced the opponent's first unblocked shot on goal
+            og = mo[mo.goalie.notna() & (mo.opp_g == 1)].sort_values("t")
+            gid = int(og.goalie.iloc[0]) if len(og) else None
+            gs = og[og.goalie == gid] if gid else og.iloc[0:0]
+            i = idx[g["id"]]
+            last.append(dict(date=g["date"], opp=opp, home=home, gf=int(gf), ga=int(ga),
+                             ot=g.get("lpt") if g.get("lpt") in ("OT", "SO") else None,
+                             x5=round(100 * f5 / (f5 + o5), 1) if f5 + o5 > 0 else None,
+                             xf=round(float(mf.xg.sum()), 2), xa=round(float(mo.xg.sum()), 2),
+                             g=gname.get(gid), gid=gid, gsax=round(float(gs.xg.sum() - gs.goal.sum()), 2) if gid else None,
+                             b2b=ctx(g, mine[i - 1] if i else None)["b2b"]))
+        nxt = []
+        for g in todo[:n_next]:
+            i = idx[g["id"]]; home = g["home"] == tm
+            nxt.append(dict(id=g["id"], date=g["date"], start=g.get("start"), opp=g["away"] if home else g["home"], home=home,
+                            **ctx(g, mine[i - 1] if i else None)))
+        out[tm] = dict(last=last, next=nxt)
+    return out
+
 def run(season, games_sched, goalie_rows, out, odds=None):
     df, toi, pens = parse(load_games(season))
     df = add_xg(df)
     T, G = metrics(df, toi, pens, goalie_rows)
     hist = hist_scale(T, G, df)
+    logs = game_logs(df, games_sched, G)
+    for t in T: T[t]["log"] = logs.get(t)
     today = dt.date.today().isoformat()
     upcoming = [dict(id=g["id"], date=g["date"], a=g["away"], h=g["home"], start=g.get("start"), line=line((odds or {}).get(g["id"]))) for g in games_sched
                 if g["date"] >= today and g["state"] not in ("OFF", "FINAL")]

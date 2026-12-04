@@ -75,6 +75,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 @media(max-width:600px){.mr{grid-template-columns:1.6em minmax(0,1fr) 3em}.mr .track{grid-column:2/4;grid-row:2}}
 .navrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding-bottom:16px;border-bottom:1px solid #26324a}.nav{display:flex;gap:8px}.nav a,.follow{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 18px;border-radius:999px;border:1px solid #35425c;color:#eef3f9;text-decoration:none;font:700 17px "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase}.nav a:hover,.follow:hover{border-color:#6aabf1}.nav a[aria-current=page]{background:#eef3f9;color:#0c1a2e;border-color:#eef3f9}.follow{font:500 15px Barlow,sans-serif;letter-spacing:0;text-transform:none}.follow b{font-weight:700}.upd{font:500 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:#9fb0c5}
 body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{display:none!important}
+.form{margin-top:20px}.formg{display:grid;grid-template-columns:1fr 1fr;gap:28px}.formg h3{margin:4px 0 6px;font:700 22px "Barlow Condensed",sans-serif;display:flex;align-items:center;gap:8px}.formg h3 i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.fsum{margin:0 0 10px;font-size:14px;line-height:1.45}.fsum b{font-variant-numeric:tabular-nums}.formg h4{margin:16px 0 4px;font:600 13px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.ft td,.ft th{padding:6px 5px;white-space:nowrap}.ft .r{font-weight:600}.ft .r.l{color:var(--mute);font-weight:500}.ft .r small{font-weight:500;color:var(--mute);margin-left:3px}
+.xb{display:inline-flex;align-items:center;gap:6px}.xb span{position:relative;width:46px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.xb span::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--mute);opacity:.6}.xb span b{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.tag{display:inline-block;font:700 10.5px Barlow,sans-serif;letter-spacing:.04em;padding:1px 5px;border-radius:4px;border:1px solid var(--mute);color:var(--ink);margin-left:5px;vertical-align:1px}.ft tr.cur td{background:color-mix(in srgb,var(--a) 9%,transparent);font-weight:600}
+@media(max-width:860px){.formg{grid-template-columns:1fr}}@media(max-width:600px){.xb span{display:none}.ft td,.ft th{padding:6px 4px}}
 </style></head><body data-a="WPG" data-h="VGK">
 <header class="band"><div class="wrap">
 <div class="top"><a class="brand" href="/" aria-label="Expected Gino home"><span><span class="bx">x</span>Gino</span> <span class="bfull">Expected Gino</span></a><span class="upd" id="upd"></span></div>
@@ -101,6 +107,7 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 <section class="card rc"><button type="button" class="shr" data-i="1" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2 id="h1"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l1"></div><div class="fig" id="f1"><svg></svg><div class="tip"></div></div></section>
 <section class="card rc"><button type="button" class="shr" data-i="2" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2 id="h2"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l2"></div><div class="fig" id="f2"><svg></svg><div class="tip"></div></div></section>
 </div>
+<section class="card gv form"><h2>Recent form and schedule</h2><p class="sub">Last 10 games: result, the 5-on-5 expected-goals share (score-adjusted), expected goals vs actual goals in all situations, and the starting goalie's goals saved above expected. Next 5: rest, back-to-backs and travel.</p><div class="formg"><div id="fmA"></div><div id="fmB"></div></div></section>
 <section class="card style gv"><h2>What kind of game?</h2><p class="sub">Style, not strength: each dot is a team's league percentile on a scale with no good or bad end. 5-on-5 only.</p><div class="legend" id="sl"></div><p class="sline" id="pace"></p><div id="srows"></div></section>
 <section class="card style gv"><h2>Schedule so far</h2><p class="sub">Average opponent faced, each opponent rated on its games against everyone else (5v5, score-adjusted xG). 100 = toughest schedule. NHL schedules even out over a season, so small gaps matter.</p><div class="legend" id="sosl"></div><p class="sline" id="sosline"></p><div id="sosrows"></div></section>
 <section class="card style gv"><h2>Home and road</h2><p class="sub" id="hasub"></p><div class="scroll"><table id="hatbl" class="ha"></table></div></section>
@@ -123,6 +130,7 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 <li><b>Home and road</b> – raw splits by venue (no venue adjustment). Small samples: about 13 games each way at this point of the season.</li>
 <li><b>Schedule so far</b> – the average opponent each team has faced: overall (opponent adjusted 5v5 xG share), offenses faced (opponent xG for per 60) and defenses faced (opponent xG against per 60). Each opponent is rated leaving out its games against the team being measured. The radar is not yet adjusted for schedule, so a team with an easy schedule may look a little better than it is.</li>
 <li><b>Projected starters</b> – a logistic model of who starts, using each goalie's share of the team's last 10 and season starts, whether he started the night before on a back-to-back, rest and a bad last start. On the held-out 2025-26 season its top pick was right 73.8% of the time (vs 64.0% for "most starts so far") and 90.8% on the second night of back-to-backs (vs 40.2%), with calibrated probabilities. The goalie pickers default to the likeliest starter.</li>
+<li><b>Recent form</b> – last 10 finished games: final score (OT/SO marked), 5v5 score-adjusted xG share, all-situations xG for–against (our model, empty-net shots included), and the goalie who started and his goals saved above expected that night. Next 5: days of rest between games, back-to-backs, and straight-line miles from the previous game's arena plus time zones crossed.</li>
 <li><b>Penalties</b> – minor and major penalties drawn per 60 vs the opponent's penalties taken per 60 (fewer taken = higher percentile).</li>
 </ul></details>
 <details><summary>The expected-goals model and how it was tested</summary><ul>
@@ -146,7 +154,7 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 <div class="smodal" id="smodal" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="smT"><button type="button" class="sx" aria-label="Close">×</button><h3 id="smT">Share</h3><img id="smImg" alt=""><div class="sacts"><button type="button" data-act="native" class="pri">Share image…</button><button type="button" data-act="xpost" class="pri"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18.1h1.7L6.3 3.8H4.5l13.3 16.3Z"/></svg>Copy image &amp; post on X</button><button type="button" data-act="copyimg">Copy image</button><button type="button" data-act="save">Save image</button><button type="button" data-act="x">Post link only</button><button type="button" data-act="copy">Copy link</button></div><p class="smsg" id="smsg" aria-live="polite"></p></div></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="shT" hidden><button type="button" class="x" id="shX" aria-label="Close">×</button><h3 id="shT"></h3><p id="shA"></p><p id="shB"></p><div id="shC" class="shc"></div><p class="note">Percentiles: 100 = best on that side, on the scale set above the radars. Where the attack's shape reaches past the defense's, the attack has the edge.</p></div>
 <script>
-fetch("/data/nhl.json?v=20261204T1535+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
+fetch("/data/nhl.json?v=20261204T1737+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
 
 const ALL=window.__NHL__;const D=ALL.teams;const GOAL=ALL.goalies;
 const NAMES={ANA:"Anaheim Ducks",BOS:"Boston Bruins",BUF:"Buffalo Sabres",CAR:"Carolina Hurricanes",CBJ:"Columbus Blue Jackets",CGY:"Calgary Flames",CHI:"Chicago Blackhawks",COL:"Colorado Avalanche",DAL:"Dallas Stars",DET:"Detroit Red Wings",EDM:"Edmonton Oilers",FLA:"Florida Panthers",LAK:"Los Angeles Kings",MIN:"Minnesota Wild",MTL:"Montreal Canadiens",NJD:"New Jersey Devils",NSH:"Nashville Predators",NYI:"New York Islanders",NYR:"New York Rangers",OTT:"Ottawa Senators",PHI:"Philadelphia Flyers",PIT:"Pittsburgh Penguins",SEA:"Seattle Kraken",SJS:"San Jose Sharks",STL:"St. Louis Blues",TBL:"Tampa Bay Lightning",TOR:"Toronto Maple Leafs",UTA:"Utah Mammoth",VAN:"Vancouver Canucks",VGK:"Vegas Golden Knights",WPG:"Winnipeg Jets",WSH:"Washington Capitals"};
@@ -288,6 +296,7 @@ function render(){
    document.getElementById("hatbl").innerHTML=`<thead><tr><th></th>${cols.map(([t,v,on])=>`<th class="${on?"on":""}">${esc(t)} ${v==="home"?"at home":"on road"}</th>`).join("")}</tr></thead><tbody>`+
      H.map(([k,lab,f])=>`<tr><td>${lab}</td>${cols.map(([t,v,on])=>`<td class="${on?"on":""}">${f(D[t].ha[v][k])}</td>`).join("")}</tr>`).join("")+"</tbody>";}
   drawMM();
+  form(A,document.getElementById("fmA"),"var(--a)");form(B,document.getElementById("fmB"),"var(--b)");
   edges("e1",A,B,"var(--a)","var(--b)");edges("e2",B,A,"var(--b)","var(--a)");
   const r=(t,sd,k)=>`${fmt(k,sd==="o"?ov(t,k):dv(t,k))} <span class="note">(${sd==="o"?opc(t,k):dp(t,k)})</span>`;
   document.getElementById("tbl").innerHTML=`<thead><tr><th>Category</th><th>${esc(A)} attack</th><th>${esc(B)} defense</th><th>${esc(B)} attack</th><th>${esc(A)} defense</th></tr></thead><tbody>`+
@@ -352,6 +361,37 @@ function spokeCtx(k){
   const lowBetter=!isG;
   return mu+`<table><thead><tr><th>Average <small>(range)</small></th><th>Attack</th><th>${dl}${lowBetter?" <small>(lower = better)</small>":""}</th></tr></thead><tbody>`+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")+`</tbody></table>`+(ADJ?`<p class="note">Opponent-adjusted values.</p>`:"")+(isG&&!gH?`<p class="note">Historical goalie context uses the per-100-shots version on the default scale.</p>`:"");
   }catch(e){console.error(e);return""}
+}
+/* ---- recent form ---- */
+const sd=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
+const sdw=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+const sgn=(v,n=1)=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(n);
+const lastName=n=>n?String(n).split(" ").slice(1).join(" ")||n:"–";
+function form(t,el,col){
+  const L=D[t].log;if(!L){el.innerHTML="";return}
+  const ls=L.last.slice().reverse(),n=ls.length;
+  const w=ls.filter(g=>g.gf>g.ga).length,ol=ls.filter(g=>g.gf<g.ga&&g.ot).length,l=n-w-ol;
+  const GF=ls.reduce((a,g)=>a+g.gf,0),GA=ls.reduce((a,g)=>a+g.ga,0),XF=ls.reduce((a,g)=>a+g.xf,0),XA=ls.reduce((a,g)=>a+g.xa,0);
+  const x5s=ls.filter(g=>g.x5!=null),X5=x5s.length?x5s.reduce((a,g)=>a+g.x5,0)/x5s.length:null;
+  const b2b=ls.filter(g=>g.b2b).length;
+  const note=[GF-XF>=2?`scoring ${(GF-XF).toFixed(1)} more than its chances suggest`:XF-GF>=2?`scoring ${(XF-GF).toFixed(1)} fewer than its chances suggest`:"",
+              XA-GA>=2?`allowing ${(XA-GA).toFixed(1)} fewer than expected`:GA-XA>=2?`allowing ${(GA-XA).toFixed(1)} more than expected`:""].filter(Boolean);
+  let h=`<h3><i style="background:${col}"></i>${esc(NAMES[t])}</h3>`;
+  h+=`<p class="fsum">Last ${n}: <b>${w}-${l}-${ol}</b> · 5v5 xG share <b>${X5==null?"–":X5.toFixed(1)+"%"}</b> · goals <b>${GF}–${GA}</b> vs xG <b>${XF.toFixed(1)}–${XA.toFixed(1)}</b>${note.length?`<br><small style="color:var(--mute)">${note.join("; ").replace(/^./,c=>c.toUpperCase())}.</small>`:""}</p>`;
+  h+=`<h4>Last ${n}</h4><div class="scroll"><table class="ft"><thead><tr><th>Date</th><th>Opp</th><th>Result</th><th>5v5 xG%</th><th>xG</th><th>Goalie</th></tr></thead><tbody>`;
+  h+=ls.map(g=>{const win=g.gf>g.ga,res=win?"W":g.ot?"OTL":"L";
+    return `<tr><td>${sd(g.date)}${g.b2b?'<span class="tag" title="Second night of a back-to-back">B2B</span>':""}</td><td>${g.home?"vs":"@"} ${g.opp}</td>`+
+    `<td class="r${win?"":" l"}">${res} ${g.gf}–${g.ga}${g.ot?`<small>${g.ot}</small>`:""}</td>`+
+    `<td>${g.x5==null?"–":`<span class="xb"><span><b style="width:${g.x5}%;background:${col}"></b></span>${Math.round(g.x5)}%</span>`}</td>`+
+    `<td>${g.xf.toFixed(1)}–${g.xa.toFixed(1)}</td><td>${esc(lastName(g.g))} ${g.gsax==null?"":sgn(g.gsax)}</td></tr>`}).join("");
+  h+=`</tbody></table></div>`;
+  const cg=curGame();
+  h+=`<h4>Next ${L.next.length}</h4><div class="scroll"><table class="ft"><thead><tr><th>Date</th><th>Opp</th><th>Rest</th><th>Travel</th></tr></thead><tbody>`;
+  h+=L.next.map(g=>{const tz=g.tz?` · ${Math.abs(g.tz)} time zone${Math.abs(g.tz)>1?"s":""} ${g.tz<0?"west":"east"}`:"";
+    const rest=g.rest==null?"–":g.rest===1?'0 days<span class="tag">B2B</span>':`${g.rest-1} day${g.rest-1===1?"":"s"}`;
+    return `<tr${cg&&g.id===cg.id?' class="cur"':""}><td>${sdw(g.date)}</td><td>${g.home?"vs":"@"} ${g.opp}</td><td>${rest}</td><td>${g.mi?g.mi.toLocaleString()+" mi"+tz:g.home?"home":"–"}</td></tr>`}).join("");
+  h+=`</tbody></table></div>`;
+  el.innerHTML=h;
 }
 render();
 
