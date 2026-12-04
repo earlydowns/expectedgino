@@ -275,7 +275,13 @@ def hist_scale(T, G=None, df=None):
             g["hpctl"] = int(round(100 * below / m))
             if v > ref[-1]: g["hx"] = "best"
             elif v < ref[0]: g["hx"] = "worst"
-    return dict(n=n, seasons=H["seasons"], teams=len(R["o"]["qual"]), goalies=len(R.get("g", [])))
+    # context for the spoke explainer: average and range at this point and over full seasons
+    stat = lambda v: dict(avg=round(float(np.mean(v)), 3), lo=round(float(np.min(v)), 3), hi=round(float(np.max(v)), 3))
+    F = H["ref"][str(H["checkpoints"][-1])]
+    ctx = {span: {side: {k: stat(v) for k, v in src[side].items()} for side in ("o", "d", "oa", "da")} for span, src in (("now", R), ("full", F))}
+    for span, src in (("now", R), ("full", F)):
+        if src.get("g"): ctx[span]["g"] = stat(src["g"])
+    return dict(n=n, full=H["checkpoints"][-1], seasons=H["seasons"], teams=len(R["o"]["qual"]), goalies=len(R.get("g", [])), ctx=ctx)
 
 def run(season, games_sched, goalie_rows, out, odds=None):
     df, toi, pens = parse(load_games(season))
