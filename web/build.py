@@ -22,8 +22,8 @@ page(os.path.join(SITE, "index.html"), "Expected Gino | NHL matchup radars",
      "Expected Gino: every NHL matchup as attack-vs-defense radars, built on our own expected-goals model.")
 page(os.path.join(SITE, "mismatches", "index.html"), "Biggest xG mismatches | Expected Gino",
      "The most lopsided NHL matchups each day by expected goals: overall, attack and defense edges.", ' data-view="mm"')
-page(os.path.join(SITE, "luck", "index.html"), "Goals vs. expected goals | Expected Gino",
-     "Which NHL teams are running hot or cold: goals vs expected goals for every team, updated daily.", ' data-view="lk"')
+page(os.path.join(SITE, "luck", "index.html"), "Underrated and overrated by xG | Expected Gino",
+     "Which NHL teams are scoring or allowing more, or fewer, goals than their expected goals say they should. Updated daily.", ' data-view="lk"')
 for g in data["games"]:
     slug = f"{g['date']}-{g['a'].lower()}-at-{g['h'].lower()}"
     page(os.path.join(SITE, "games", slug, "index.html"),
