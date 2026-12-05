@@ -121,10 +121,18 @@ if __name__ == "__main__":
     if os.path.exists(tmp): os.remove(tmp)
     rows = run(df, games, odds, tmp); os.remove(tmp)
     num = lambda v: None if v in (None, "") else float(v)
+    BACKTEST = {"1": 68.6, "2": 54.1, "3": 47.0}   # underrated-side win % by tier, 2023-24 to 2025-26
+    imp = lambda ml: None if ml is None else (100 / (ml + 100) if ml > 0 else -ml / (-ml + 100))
+    def call(r):
+        """Fair (no-vig) implied win % from both moneylines vs the tier's backtest win %. Play if the backtest beats it by 3+ points."""
+        u, o = imp(num(r.get("under_ml"))), imp(num(r.get("over_ml")))
+        if u is None or o is None: return None, None, None
+        fair = 100 * u / (u + o); bt = BACKTEST[r["tier"]]; edge = bt - fair
+        return round(fair, 1), round(edge, 1), "Play" if edge >= 3 else "Pass"
     clean = [dict(date=r["date"], game=f"{r['away']} at {r['home']}", tier=int(r["tier"]), xg_edge=num(r["xg_edge"]), home=r["under"] == r["home"], side=r["under"], against=r["over"],
                   side_net_pg=num(r["under_net_pg"]), against_net_pg=num(r["over_net_pg"]),
                   side_xgd_pg=num(r["under_xgd_pg"]), against_xgd_pg=num(r["over_xgd_pg"]),
-                  ml=num(r.get("under_ml")), pl=r.get("under_pl") or None, pl_price=num(r.get("under_pl_price")),
+                  ml=num(r.get("under_ml")), backtest=BACKTEST[r["tier"]], fair=call(r)[0], edge=call(r)[1], call=call(r)[2], pl=r.get("under_pl") or None, pl_price=num(r.get("under_pl_price")),
                   status=r["status"], score=(f"{r['under_goals']}-{r['over_goals']}" + ("" if r.get("finish") in (None, "", "REG") else " " + r["finish"])) if r["status"] == "final" else None,
                   ml_result=r.get("ml_result") or None, ml_units=num(r.get("ml_units")),
                   pl_result=r.get("pl_result") or None, pl_units=num(r.get("pl_units")), line_asof=r.get("line_asof"))
