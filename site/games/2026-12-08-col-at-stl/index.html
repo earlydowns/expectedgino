@@ -36,7 +36,7 @@ button{cursor:pointer}.sw{display:inline-block;width:12px;height:12px;border-rad
 .card h2 span{white-space:nowrap}.sub{color:var(--mute);font-size:14px;margin:0 0 6px}
 .fig{position:relative;min-height:380px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute)}
-.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;white-space:nowrap;opacity:0;transition:opacity .12s;z-index:2}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:9px 11px;border-radius:8px;opacity:0;transition:opacity .12s;z-index:2;width:max-content;max-width:min(300px,calc(100% - 8px));box-shadow:0 6px 18px rgba(0,0,0,.25);line-height:1.35}.tip .tt{font-weight:700;margin-bottom:5px}.tip .tl{display:flex;align-items:center;gap:6px;margin-top:4px}.tip .tl i{width:9px;height:9px;border-radius:2px;flex:none}.tip .tl span{flex:1}.tip .tl b{font-variant-numeric:tabular-nums}.tip .tl em{font-style:normal;opacity:.75;font-size:12px;min-width:5.2em;text-align:right}.tip .tlab{font-size:11.5px;opacity:.7;margin-left:15px}.tip .te{margin-top:7px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--bg) 25%,transparent);font-weight:600}.sec{cursor:pointer}
 .style{margin-top:20px}.sline{font-size:17px;margin:2px 0 12px}.sline b{font-family:"Barlow Condensed",sans-serif;font-size:24px}
 .srow{display:grid;grid-template-columns:10em minmax(0,1fr);gap:4px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .srow .lab{font-weight:600;font-size:14px}.srow .lab small{display:block;font-weight:400;color:var(--mute);font-size:13px}
@@ -213,17 +213,33 @@ function radar(id,att,def,ca,cd){
     h+=`<text x="${cx+4}" y="${cy-R*.5-3}" font-size="11" fill="var(--mute)">50</text>`;
     const poly=(t,side,col,op)=>`<polygon points="${K.map((k,i)=>pt(i,Math.max(side==="o"?opc(t,k):dp(t,k),3)).join(",")).join(" ")}" fill="${col}" fill-opacity="${op}" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
     h+=poly(def,"d",cd,.16)+poly(att,"o",ca,.2);
+    h+=`<line class="hl" x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy}" stroke="var(--ink)" stroke-width="2" stroke-opacity=".55" stroke-dasharray="3 3" visibility="hidden"/>`;
+    const st=Math.PI/K.length,RR=R*1.16;
+    h+=K.map((k,i)=>{const a0=ang(i)-st,a1=ang(i)+st,p=a=>`${cx+Math.cos(a)*RR},${cy+Math.sin(a)*RR}`;return`<polygon class="sec" data-i="${i}" data-k="${k}" points="${cx},${cy} ${p(a0)} ${p(ang(i))} ${p(a1)}" fill="transparent"/>`}).join("");
     h+=K.map((k,i)=>{const[x,y]=pt(i,100),c=Math.cos(ang(i)),dx=c>.25?8:c<-.25?-8:0,dy=Math.sin(ang(i))>.5?16:Math.sin(ang(i))<-.5?-8:4,anc=c>.25?"start":c<-.25?"end":"middle";
       const lab=small?SHORT[k]:(k==="fin"?"Finish vs goalie":LAB[k]),wd=lab.length*7.6+16,rx=anc==="start"?x+dx-6:anc==="end"?x+dx-wd+6:x+dx-wd/2;
       return`<g class="spk" data-k="${k}" role="button" tabindex="0" aria-label="What is ${esc(LAB[k])}?"><rect x="${rx}" y="${y+dy-20}" width="${wd}" height="30" fill="transparent"/><text x="${x+dx}" y="${y+dy}" text-anchor="${anc}" font-size="13" font-weight="600" fill="var(--ink)" text-decoration="underline" text-decoration-style="dotted">${lab}</text></g>`}).join("");
-    const dot=(t,side,col)=>K.map((k,i)=>{const[x,y]=pt(i,Math.max(side==="o"?opc(t,k):dp(t,k),3));return`<circle cx="${x}" cy="${y}" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2"/><circle class="hit" data-t="${t}" data-s="${side}" data-k="${k}" cx="${x}" cy="${y}" r="13" fill="transparent"/>`}).join("");
+    const dot=(t,side,col)=>K.map((k,i)=>{const[x,y]=pt(i,Math.max(side==="o"?opc(t,k):dp(t,k),3));return`<circle cx="${x}" cy="${y}" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2" pointer-events="none"/>`}).join("");
     h+=dot(def,"d",cd)+dot(att,"o",ca);
     s.innerHTML=h;
-    s.querySelectorAll(".hit").forEach(c=>{
-      c.addEventListener("mouseenter",()=>{const t=c.dataset.t,sd=c.dataset.s,k=c.dataset.k;const who=(sd==="d"&&k==="fin"&&G[t])?G[t].name:NAMES[t];tip.textContent=`${who} · ${(sd==="o"?ODESC:DDESC)[k]}: ${fmt(k,sd==="o"?ov(t,k):dv(t,k))} (${sd==="o"?opc(t,k):dp(t,k)} pctl)${hflag(t,sd,k)}`;tip.style.left=Math.min(Math.max(+c.getAttribute("cx")-90,0),W-200)+"px";tip.style.top=(+c.getAttribute("cy")-36)+"px";tip.style.opacity=1});
-      c.addEventListener("mouseleave",()=>{tip.style.opacity=0});
-      c.addEventListener("click",ev=>{ev.stopPropagation();c.dispatchEvent(new Event("mouseenter"));clearTimeout(c._t);c._t=setTimeout(()=>{tip.style.opacity=0},3500)});
+    const hl=s.querySelector(".hl"),ord=n=>{n=Math.round(n);return n+(n%100>=11&&n%100<=13?"th":["th","st","nd","rd"][n%10]||"th")};
+    const show=sec=>{const i=+sec.dataset.i,k=sec.dataset.k,[x,y]=pt(i,100);
+      hl.setAttribute("x2",x);hl.setAttribute("y2",y);hl.setAttribute("visibility","visible");
+      const pa=opc(att,k),pd=dp(def,k),e=pa-pd,dn=(k==="fin"&&G[def])?`${def} goalie ${lastName(G[def].name)}`:`${def} defense`;
+      const line=(col,who,lab,val,p,fl)=>`<div class="tl"><i style="background:${col}"></i><span>${esc(who)}</span><b>${esc(val)}</b><em>${ord(p)} pctl</em></div><div class="tlab">${esc(lab)}${fl?esc(fl):""}</div>`;
+      tip.innerHTML=`<div class="tt">${esc(LAB[k])}</div>`+line(ca,`${att} attack`,ODESC[k],fmt(k,ov(att,k)),pa,hflag(att,"o",k))+line(cd,dn,DDESC[k],fmt(k,dv(def,k)),pd,hflag(def,"d",k))
+        +`<div class="te">${Math.abs(e)<10?"Even":`Edge: ${esc(e>0?att+" attack":def+" defense")} +${Math.abs(e)}`}</div>`;
+      tip.style.opacity=1;const tw=tip.offsetWidth,th=tip.offsetHeight;
+      let lx=x+(x>=cx?14:-tw-14),ly=y-th/2;lx=Math.min(Math.max(lx,0),W-tw);ly=Math.min(Math.max(ly,0),H-th);
+      if(Math.abs(x-cx)<20){lx=Math.min(Math.max(x-tw/2,0),W-tw);ly=y<cy?y+16:y-th-16}
+      tip.style.left=lx+"px";tip.style.top=ly+"px"};
+    const hide=()=>{tip.style.opacity=0;hl.setAttribute("visibility","hidden")};
+    s.querySelectorAll(".sec").forEach(sec=>{
+      sec.addEventListener("pointerenter",ev=>{if(ev.pointerType==="mouse")show(sec)});
+      sec.addEventListener("click",ev=>{ev.stopPropagation();show(sec);clearTimeout(s._t);s._t=setTimeout(hide,5000)});
     });
+    s.addEventListener("pointerleave",ev=>{if(ev.pointerType==="mouse")hide()});
+    document.addEventListener("click",ev=>{if(!s.contains(ev.target))hide()});
     s.querySelectorAll(".spk").forEach(g=>{const go=()=>explain(g.dataset.k);g.addEventListener("click",go);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}})});
   };
   draw();return draw;
