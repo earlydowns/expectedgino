@@ -59,3 +59,10 @@ The goaltending spoke always ranks among this season's goalies.
 Workers & Pages → Create → import this GitHub repo. Every push to `main` deploys from then on.
 
 Data: NHL public API (api-web.nhle.com, api.nhle.com). Review the NHL's terms before monetizing.
+
+**Talent-adjusted xG.** The vs xG page, the game-page note and the private tracker add each team's shooter and
+goalie track records to xG (`compute.talent`, priors in `pipeline/talent_prior.json`; goalies shrunk by 3,000
+shots, shooters by 500). Each summer, after the xG model and the historical scale:
+```
+python scripts/research/talent_prior.py 20252026 20262027
+```

@@ -101,8 +101,8 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 <main class="band"><div class="wrap">
 <div class="tog" role="group" aria-label="Radar ratings"><button type="button" id="tRaw" aria-pressed="true">Raw ratings</button><button type="button" id="tAdj" aria-pressed="false">Opponent-adjusted</button><span class="note" id="tNote">As played: no adjustment for opponents faced.</span></div>
 <div class="tog" role="group" aria-label="Radar scale"><button type="button" id="sHist" aria-pressed="true">vs. last 3 seasons</button><button type="button" id="sCur" aria-pressed="false">This season only</button><span class="note" id="sNote"></span></div>
-<section class="card lk lv rc" id="lk"><button type="button" class="shr" data-i="lk" aria-haspopup="dialog" aria-expanded="false" aria-label="Share top 10"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share top 10</button><h2>Underrated and overrated by xG</h2><p class="sub">Goals per game vs expected goals per game. A team scoring less than its chances (or allowing more) is <b>underrated</b>; the reverse is <b>overrated</b>. Empty-net shots left out. Next-game links open that matchup (games in the next few days).</p>
-<div class="mmbar"><div class="seg" id="lkTabs" role="group" aria-label="View"><button type="button" data-v="off" aria-pressed="true">Offense</button><button type="button" data-v="def" aria-pressed="false">Defense</button><button type="button" data-v="net" aria-pressed="false">Net</button></div>
+<section class="card lk lv rc" id="lk"><button type="button" class="shr" data-i="lk" aria-haspopup="dialog" aria-expanded="false" aria-label="Share top 10"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share top 10</button><h2>Underrated and overrated by xG</h2><p class="sub">Goals per game vs expected goals per game, by default adjusted for each team's shooters and goalies. A team scoring less than its chances (or allowing more) is <b>underrated</b>; the reverse is <b>overrated</b>. Empty-net shots left out. Next-game links open that matchup (games in the next few days).</p>
+<div class="mmbar"><div class="seg" id="lkTabs" role="group" aria-label="View"><button type="button" data-v="off" aria-pressed="true">Offense</button><button type="button" data-v="def" aria-pressed="false">Defense</button><button type="button" data-v="net" aria-pressed="false">Net</button></div><div class="seg" id="lkAdj" role="group" aria-label="Expected goals"><button type="button" data-a="1" aria-pressed="true">Talent-adjusted</button><button type="button" data-a="0" aria-pressed="false">Plain xG</button></div>
 <div class="lkkey"><span>Underrated</span><span class="g"></span><span>Overrated</span></div></div>
 <div class="scroll"><table><thead><tr id="lkH"></tr></thead><tbody id="lkB"></tbody></table></div>
 <details class="lkd"><summary>How much of this is luck?</summary><ul class="lkn" id="lkN"></ul></details></section>
@@ -170,7 +170,7 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 <div class="smodal" id="smodal" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="smT"><button type="button" class="sx" aria-label="Close">×</button><h3 id="smT">Share</h3><img id="smImg" alt=""><div class="sacts"><button type="button" data-act="native" class="pri">Share image…</button><button type="button" data-act="xpost" class="pri"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18.1h1.7L6.3 3.8H4.5l13.3 16.3Z"/></svg>Copy image &amp; post on X</button><button type="button" data-act="copyimg">Copy image</button><button type="button" data-act="save">Save image</button><button type="button" data-act="x">Post link only</button><button type="button" data-act="copy">Copy link</button></div><p class="smsg" id="smsg" aria-live="polite"></p></div></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="shT" hidden><button type="button" class="x" id="shX" aria-label="Close">×</button><h3 id="shT"></h3><p id="shA"></p><p id="shB"></p><div id="shC" class="shc"></div><p class="note">Percentiles: 100 = best on that side, on the scale set above the radars. Where the attack's shape reaches past the defense's, the attack has the edge.</p></div>
 <script>
-fetch("/data/nhl.json?v=20261207T2224+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
+fetch("/data/nhl.json?v=20261207T2238+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
 
 const ALL=window.__NHL__;const D=ALL.teams;const GOAL=ALL.goalies;
 const NAMES={ANA:"Anaheim Ducks",BOS:"Boston Bruins",BUF:"Buffalo Sabres",CAR:"Carolina Hurricanes",CBJ:"Columbus Blue Jackets",CGY:"Calgary Flames",CHI:"Chicago Blackhawks",COL:"Colorado Avalanche",DAL:"Dallas Stars",DET:"Detroit Red Wings",EDM:"Edmonton Oilers",FLA:"Florida Panthers",LAK:"Los Angeles Kings",MIN:"Minnesota Wild",MTL:"Montreal Canadiens",NJD:"New Jersey Devils",NSH:"Nashville Predators",NYI:"New York Islanders",NYR:"New York Rangers",OTT:"Ottawa Senators",PHI:"Philadelphia Flyers",PIT:"Pittsburgh Penguins",SEA:"Seattle Kraken",SJS:"San Jose Sharks",STL:"St. Louis Blues",TBL:"Tampa Bay Lightning",TOR:"Toronto Maple Leafs",UTA:"Utah Mammoth",VAN:"Vancouver Canucks",VGK:"Vegas Golden Knights",WPG:"Winnipeg Jets",WSH:"Washington Capitals"};
@@ -445,14 +445,16 @@ function form(t,el,col){
 }
 /* ---- vs xG ---- */
 let LKV="off",LKS="gap",LKD=-1;
-const lkRow=t=>{const L=D[t].luck,n=L.gp;
-  if(LKV==="off")return{g:L.gf/n,x:L.xf/n,gap:(L.xf-L.gf)/n};
-  if(LKV==="def")return{g:L.ga/n,x:L.xa/n,gap:(L.ga-L.xa)/n};
-  return{g:(L.gf-L.ga)/n,x:(L.xf-L.xa)/n,gap:((L.xf-L.xa)-(L.gf-L.ga))/n}};   // gap > 0 = underrated
+let LKT=true;   // talent-adjusted (default): xG plus what the team's shooters and goalies have shown over two-plus seasons
+const lkRow=t=>{const L=D[t].luck,n=L.gp,adj=LKT&&L.xdA!=null,F=adj?L.fin:0,Gs=adj?L.sav:0;
+  if(LKV==="off"){const x=L.xf/n+F;return{g:L.gf/n,x,gap:x-L.gf/n}}
+  if(LKV==="def"){const x=L.xa/n-Gs;return{g:L.ga/n,x,gap:L.ga/n-x}}
+  const x=(L.xf-L.xa)/n+F+Gs;return{g:(L.gf-L.ga)/n,x,gap:x-(L.gf-L.ga)/n}};   // gap > 0 = underrated
 function drawLK(){
   const TM=Object.keys(D).filter(t=>D[t].luck);if(!TM.length)return;
   document.querySelectorAll("#lkTabs button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===LKV)));
-  const H={off:["Goals / game","xG / game"],def:["Goals allowed / game","xG allowed / game"],net:["Goal diff / game","xG diff / game"]}[LKV];
+  const H=LKT?{off:["Goals / game","Expected / game"],def:["Goals allowed / game","Expected allowed / game"],net:["Goal diff / game","Expected diff / game"]}[LKV]:{off:["Goals / game","xG / game"],def:["Goals allowed / game","xG allowed / game"],net:["Goal diff / game","xG diff / game"]}[LKV];
+  document.querySelectorAll("#lkAdj button").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.a==="1")===LKT)));
   const cols=[["team","Team"],["g",H[0]],["x",H[1]],["gap","Gap"],["next","Next game"]];
   document.getElementById("lkH").innerHTML=cols.map(([k,l])=>k==="next"?`<th style="text-align:left">${l}</th>`:`<th${k===LKS?` aria-sort="${LKD<0?"descending":"ascending"}"`:""}><button type="button" data-k="${k}">${l}</button></th>`).join("");
   const rows=TM.map(t=>({t,...lkRow(t)})),mx=Math.max(...rows.map(r=>Math.abs(r.gap)))||1;
@@ -465,23 +467,28 @@ function drawLK(){
     return `<tr><td>${esc(NAMES[r.t])}</td><td>${f(r.g)}</td><td>${f(r.x)}</td><td class="h" style="background:color-mix(in srgb,${r.gap>0?"#3fb871":"#ef6b5f"} ${w}%,transparent)" title="${lab}">${(r.gap>0?"+":r.gap<0?"−":"")+Math.abs(r.gap).toFixed(2)}</td><td class="nx">${next}</td></tr>`}).join("");
   const n=Math.round(TM.reduce((a,t)=>a+D[t].luck.gp,0)/TM.length);
   document.getElementById("lkN").innerHTML=[
-    `The gap is part luck, part skill that xG can't see (elite shooters, elite goaltending). After 20 games only about 9% of it carried into the rest of the season; by midseason about 40% did (2023-24 to 2025-26). Teams have played about ${n} games.`,
-    `When an underrated team met an overrated one and also had the better xG differential, it won 56% of 434 games. When the overrated team also had the better xG differential, the underrated team won 38%.`,
-    `Gap = how many goals per game the team is short of its xG (offense), or how many extra it's allowing (defense). Positive = underrated. Not checked against betting lines.`].map(x=>`<li>${x}</li>`).join("");
+    `<b>Talent-adjusted</b> (the default) starts from xG and adds what each team's shooters and goalies have shown over the last two seasons plus this one, pulled toward average by sample size so a hot backup or a lucky fourth-liner barely counts. A team with elite finishers or an elite goalie is expected to beat plain xG, so it isn't called overrated for it. <b>Plain xG</b> ignores who's shooting and who's in net.`,
+    `Why the default: in a 2021-22 to 2025-26 backtest, talent-adjusted xG differential predicted rest-of-season points better than plain xG at every point of the season, and better than goal differential through 30 games.`,
+    `What's left is mostly luck. Early in a season most of a gap fades (after 20 games only about 9% of a plain-xG gap carried forward); by midseason more of it is real. Teams have played about ${n} games.`,
+    `When an underrated team met an overrated one and also had the better talent-adjusted xG differential, it won 61% of 572 games (66% at home, 55% on the road). When the overrated team had the better differential, the underrated team won 37%.`,
+    `Gap = how many goals per game a team is short of what's expected (offense), or how many extra it's allowing (defense). Positive = underrated. Not checked against betting lines.`].map(x=>`<li>${x}</li>`).join("");
 }
 document.getElementById("lkH").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;if(k===LKS)LKD=-LKD;else{LKS=k;LKD=k==="team"?1:-1}drawLK()});
 document.getElementById("lkTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;LKV=b.dataset.v;drawLK()});
+document.getElementById("lkAdj").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;LKT=b.dataset.a==="1";drawLK()});
 function luckNote(){
   const el=document.getElementById("luckn"),TM=Object.keys(D).filter(t=>D[t].luck);if(!D[A].luck||!D[B].luck){el.innerHTML="";return}
-  const v=TM.map(t=>D[t].luck.pg).sort((x,y)=>x-y),lo=v[Math.floor((v.length-1)/3)],hi=v[Math.floor(2*(v.length-1)/3)];
-  const xpg=t=>(D[t].luck.xf-D[t].luck.xa)/D[t].luck.gp,tier=t=>D[t].luck.pg>=hi?"over":D[t].luck.pg<=lo?"under":"mid";
-  const ta=tier(A),tb=tier(B),gpg=t=>{const x=-D[t].luck.pg;return(x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(2)};
-  const word=t=>{const g=-D[t].luck.pg;return Math.abs(g)<0.05?"even with its xG":g>0?`underrated by ${Math.abs(g).toFixed(2)} goals/game`:`overrated by ${Math.abs(g).toFixed(2)} goals/game`};
-  if(!((ta==="over"&&tb==="under")||(ta==="under"&&tb==="over"))){el.innerHTML=`Net vs xG: ${A} ${word(A)}, ${B} ${word(B)}. <a href="/luck/">All teams</a>`;return}
-  const un=ta==="under"?A:B,ov=un===A?B:A,better=xpg(un)>xpg(ov);
-  el.innerHTML=`<b>Underrated vs overrated.</b> ${esc(NAMES[un])} are ${word(un)}; ${esc(NAMES[ov])} are ${word(ov)}. `+
-    (better?`${un} also has the better xG differential. Underrated teams in this spot won 56% of 434 games over the last three seasons.`
-           :`But ${ov} also has the better xG differential. Underrated teams in this spot won only 38% of 262 games.`)+
+  const pg=t=>D[t].luck.pgA??D[t].luck.pg,xd=t=>D[t].luck.xdA??((D[t].luck.xf-D[t].luck.xa)/D[t].luck.gp);
+  const v=TM.map(pg).sort((x,y)=>x-y),lo=v[Math.floor((v.length-1)/3)],hi=v[Math.floor(2*(v.length-1)/3)];
+  const tier=t=>pg(t)>=hi?"over":pg(t)<=lo?"under":"mid",ta=tier(A),tb=tier(B);
+  const word=t=>{const g=-pg(t);return Math.abs(g)<0.05?"even with expectations":g>0?`underrated by ${Math.abs(g).toFixed(2)} goals/game`:`overrated by ${Math.abs(g).toFixed(2)} goals/game`};
+  if(!((ta==="over"&&tb==="under")||(ta==="under"&&tb==="over"))){el.innerHTML=`Net vs talent-adjusted xG: ${A} ${word(A)}, ${B} ${word(B)}. <a href="/luck/">All teams</a>`;return}
+  const un=ta==="under"?A:B,ov=un===A?B:A,edge=xd(un)-xd(ov),home=un===B;
+  const rate=edge<=0?"won only 37% of 526 games":home&&edge>=0.78?"won 79% of 71 games":home?"won 62% of 215 games":"won 55% of 286 games";
+  const spot=edge<=0?"":home&&edge>=0.78?" at home with a big edge":home?" at home":" on the road";
+  el.innerHTML=`<b>Underrated vs overrated.</b> ${esc(NAMES[un])} are ${word(un)}; ${esc(NAMES[ov])} are ${word(ov)} (talent-adjusted). `+
+    (edge>0?`${un} also has the better talent-adjusted xG differential (+${edge.toFixed(2)}/game). Underrated teams in this spot${spot} ${rate}, 2021-22 to 2025-26.`
+           :`But ${ov} has the better talent-adjusted xG differential. Underrated teams in this spot ${rate}.`)+
     ` Not checked against betting lines. <a href="/luck/">All teams</a>`;
 }
 render();
@@ -557,9 +564,9 @@ function lkCard(){
   rows.sort((a,b)=>(LKS==="team"?NAMES[a.t].localeCompare(NAMES[b.t]):a[LKS]-b[LKS])*LKD);const top=rows.slice(0,10);
   const v={off:"Offense",def:"Defense",net:"Net"}[LKV],under=top.filter(r=>r.gap>0).length>=top.length/2;
   x.font=`700 52px ${BC}`;x.fillStyle=INK;x.fillText(`Most ${under?"underrated":"overrated"} by xG: ${v.toLowerCase()}`,64,126);
-  const H2={off:["Goals/gm","xG/gm"],def:["Allowed/gm","xGA/gm"],net:["Goal diff/gm","xG diff/gm"]}[LKV];
+  const H2=LKT?{off:["Goals/gm","Expected/gm"],def:["Allowed/gm","Exp. allowed/gm"],net:["Goal diff/gm","Exp. diff/gm"]}[LKV]:{off:["Goals/gm","xG/gm"],def:["Allowed/gm","xGA/gm"],net:["Goal diff/gm","xG diff/gm"]}[LKV];
   const sub={off:"Goals scored per game vs expected goals per game",def:"Goals allowed per game vs expected goals allowed per game",net:"Goal differential per game vs xG differential per game"}[LKV];
-  x.font=`500 21px ${BR}`;x.fillStyle=MUTE;x.fillText(`${sub} · ${new Date(ALL.generated).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`,64,162);
+  x.font=`500 21px ${BR}`;x.fillStyle=MUTE;x.fillText(`${sub}${LKT?" (talent-adjusted)":""} · ${new Date(ALL.generated).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`,64,162);
   const C1=640,C2=800,G0=860,G1=1136,mx=Math.max(...rows.map(r=>Math.abs(r.gap)))||1;
   x.font=`600 16px ${BR}`;x.fillStyle=MUTE;x.textAlign="right";x.fillText(H2[0],C1,204);x.fillText(H2[1],C2,204);x.fillText("Gap (goals/gm)",G1,204);x.textAlign="left";
   const f=val=>(LKV==="net"&&val>0?"+":"")+(val<0?"−":"")+Math.abs(val).toFixed(2);

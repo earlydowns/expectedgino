@@ -346,6 +346,31 @@ def game_logs(df, games_sched, G, n_last=10, n_next=5):
         out[tm] = dict(last=last, next=nxt)
     return out
 
+def talent(df):
+    """Talent-adjusted expectations per team, per game: what its shooters' finishing and its goalies' saving
+    are worth above a league-average xG shot, from two prior seasons (pipeline/talent_prior.json) plus this
+    season, shrunk toward average (goalies by KG shots, shooters by KF). Backtest 2021-22 to 2025-26: adding
+    both to net xG raised its correlation with rest-of-season points by ~0.03 at every point of the season,
+    and lifted 'underrated team with the better xG' games from 55.9% to 60.7% wins."""
+    path = os.path.join(HERE, "talent_prior.json")
+    if not os.path.exists(path): return {}, {}
+    P = json.load(open(path)); KG, KF = P["KG"], P["KF"]
+    ne = df[df.ev.isin(UNB) & (df.opp_g == 1)]
+    def est(col, prior, K, sign):
+        cur = ne[ne[col].notna()].groupby(col).agg(x=("xg", "sum"), g=("goal", "sum"), n=("xg", "size"))
+        out = {}
+        for pid in set(cur.index.astype(int)) | set(int(k) for k in prior):
+            px, pg_, pn = prior.get(str(pid), [0, 0, 0])
+            cx, cg, cn = (cur.loc[pid].x, cur.loc[pid].g, cur.loc[pid].n) if pid in cur.index else (0, 0, 0)
+            out[pid] = sign * ((cg + pg_) - (cx + px)) / (cn + pn + K)
+        return out
+    eg = est("goalie", P["goalies"], KG, -1)      # goals saved above expected per shot faced
+    ef = est("shooter", P["shooters"], KF, 1)     # goals scored above expected per shot taken
+    gp = ne.groupby("team").game.nunique()
+    gq = ne[ne.goalie.notna()].assign(e=lambda d: d.goalie.astype(int).map(eg).fillna(0)).groupby("opp").e.sum() / gp
+    fq = ne[ne.shooter.notna()].assign(e=lambda d: d.shooter.astype(int).map(ef).fillna(0)).groupby("team").e.sum() / gp
+    return gq.to_dict(), fq.to_dict()
+
 def run(season, games_sched, goalie_rows, out, odds=None):
     df, toi, pens = parse(load_games(season))
     df = add_xg(df)
@@ -384,6 +409,11 @@ def run(season, games_sched, goalie_rows, out, odds=None):
         T[t]["luck"] = dict(gp=len(mine), off=round(gf - xf, 1), dfn=round(xa - ga, 1), net=round(gf - xf + xa - ga, 1),
                             pg=round((gf - xf + xa - ga) / max(len(mine), 1), 2), l10=round(gf10 - xf10 + xa10 - ga10, 1),
                             gf=int(gf), xf=round(xf, 1), ga=int(ga), xa=round(xa, 1))
+    gq, fq = talent(df)
+    for t in T:
+        L = T[t]["luck"]; n = max(L["gp"], 1); G_, F_ = gq.get(t, 0.0), fq.get(t, 0.0)
+        L.update(fin=round(F_, 3), sav=round(G_, 3), offA=round(L["off"] - F_ * n, 1), dfnA=round(L["dfn"] - G_ * n, 1),
+                 pgA=round(L["pg"] - F_ - G_, 3), xdA=round((L["xf"] - L["xa"]) / n + F_ + G_, 3))
     for t in T: T[t]["log"] = logs.get(t)
     today = dt.date.today().isoformat()
     upcoming = [dict(id=g["id"], date=g["date"], a=g["away"], h=g["home"], start=g.get("start"), line=line((odds or {}).get(g["id"]))) for g in games_sched
