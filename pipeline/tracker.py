@@ -5,11 +5,12 @@ Qualification uses only games finished before the game's date, so a backfilled r
 way a live one is. Net luck per game = (goals for - xG for) + (xG against - goals against), shots at a
 goalie only. Bottom third of the league = underrated, top third = overrated.
 
-Only "type A" games are logged: the underrated team also has the better xG differential per game
-(backtest 2023-24 to 2025-26: it won 56% of 434 games). Tiers, by the xG-differential edge:
-  Tier 1: edge >= 0.32 xG/game and the underrated team is at home   (backtest 68.6% of 137)
-  Tier 2: edge >= 0.32 xG/game, underrated team on the road          (54.1% of 148)
-  Tier 3: edge under 0.32 xG/game                                     (47.0% of 149)
+Everything is talent-adjusted (compute.talent: shooter and goalie track records added to xG).
+Only games where the underrated team also has the better talent-adjusted xG differential per game are logged
+(backtest 2021-22 to 2025-26: it won 60.7% of 572 games). Tiers:
+  Tier 1: underrated team at home with an edge >= 0.78 per game   (backtest 78.9% of 71)
+  Tier 2: underrated team at home, smaller edge                    (62.3% of 215)
+  Tier 3: underrated team on the road                              (54.9% of 286)
 Every row tracks the underrated side: 1-unit moneyline bet and 1-unit puck-line bet at the logged prices.
 """
 import csv, json, os, datetime as dt
@@ -35,11 +36,13 @@ def _rates(df, before):
         for t in ts: games_by_team.setdefault(t, set()).add(g)
     o = ne.groupby("team").agg(g=("goal", "sum"), x=("xg", "sum"))
     a = ne.groupby("opp").agg(g=("goal", "sum"), x=("xg", "sum"))
+    gq, fq = compute.talent(d)
     out = {}
     for t, gs in games_by_team.items():
         n = len(gs)
         if n < 10 or t not in o.index or t not in a.index: continue
-        out[t] = dict(net=((o.g[t] - o.x[t]) + (a.x[t] - a.g[t])) / n, xgd=(o.x[t] - a.x[t]) / n)
+        G_, F_ = gq.get(t, 0.0), fq.get(t, 0.0)
+        out[t] = dict(net=((o.g[t] - o.x[t]) + (a.x[t] - a.g[t])) / n - F_ - G_, xgd=(o.x[t] - a.x[t]) / n + F_ + G_)
     return out
 
 def _line(snap):
@@ -71,7 +74,7 @@ def run(df, games_sched, odds, path):
             edge = R[un]["xgd"] - R[ov]["xgd"]
             if edge <= 0: continue   # the overrated team has the better xG differential: not tracked
             r = dict(date=g["date"], game_id=str(g["id"]), away=a, home=h, under=un, over=ov, xg_edge=f"{edge:.2f}",
-                     tier="1" if edge >= 0.32 and un == h else "2" if edge >= 0.32 else "3",
+                     tier="1" if un == h and edge >= 0.78 else "2" if un == h else "3",
                      under_net_pg=f"{R[un]['net']:.2f}", over_net_pg=f"{R[ov]['net']:.2f}",
                      under_xgd_pg=f"{R[un]['xgd']:.2f}", over_xgd_pg=f"{R[ov]['xgd']:.2f}", status="open")
             rows[r["game_id"]] = r
@@ -121,7 +124,7 @@ if __name__ == "__main__":
     if os.path.exists(tmp): os.remove(tmp)
     rows = run(df, games, odds, tmp); os.remove(tmp)
     num = lambda v: None if v in (None, "") else float(v)
-    BACKTEST = {"1": 68.6, "2": 54.1, "3": 47.0}   # underrated-side win % by tier, 2023-24 to 2025-26
+    BACKTEST = {"1": 78.9, "2": 62.3, "3": 54.9}   # underrated-side win % by tier, talent-adjusted, 2021-22 to 2025-26
     imp = lambda ml: None if ml is None else (100 / (ml + 100) if ml > 0 else -ml / (-ml + 100))
     def call(r):
         """Fair (no-vig) implied win % from both moneylines vs the tier's backtest win %. Play if the backtest beats it by 3+ points."""
