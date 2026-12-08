@@ -90,7 +90,7 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 <h1 id="title">NHL matchup radar</h1>
 <p class="odds gv" id="odds"></p>
 <p class="lv">Which teams are scoring or allowing more, or fewer, goals than their chances say they should. Updated daily.</p>
-<p class="mv">The most lopsided matchups on each day's schedule, by chance quality (5-on-5 expected goals per 60). Same ratings and scale as the game radars.</p>
+<p class="mv">The most lopsided matchups on each day's schedule, by expected goals (5-on-5 xG per 60). Same ratings and scale as the game radars.</p>
 <div class="pick gv">
 <div class="side"><label><span id="gaL">Road goalie</span><select id="ga"></select></label></div>
 <div class="side"><label><span id="gbL">Home goalie</span><select id="gb"></select></label></div>
@@ -127,7 +127,7 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 <p>Each radar lays one team's attack over the other team's defense as percentiles, built on our own expected-goals model from NHL play-by-play. By default they're measured against the last three seasons at the same point of the year, so a long spoke means good by any recent standard, not just good this year. Where the attack's shape pokes outside the defense's shape, the attack has the edge.</p>
 <details open><summary>Categories and what they measure</summary><ul>
 <li><b>Shot volume</b> – 5v5 shot attempts (Corsi) for vs against per 60, score-and-venue adjusted.</li>
-<li><b>Chance quality</b> – 5v5 expected goals (xG) for vs against per 60, score-and-venue adjusted.</li>
+<li><b>Expected goals</b> – 5v5 expected goals (xG) for vs against per 60, score-and-venue adjusted. It is volume times quality: unblocked shots per 60 times the average xG of each shot.</li>
 <li><b>High danger</b> – 5v5 xG from shots with at least a 20% scoring probability, score-and-venue adjusted.</li>
 <li><b>Rebounds</b> – 5v5 xG from shots within 3 seconds of a saved shot by the same team, score-and-venue adjusted.</li>
 <li><b>PP vs PK</b> – 5-on-4 xG for per 60 against the opponent's 4-on-5 xG against per 60.</li>
@@ -148,7 +148,7 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 <li>Score-and-venue adjustment reweights each event by the home team's share in that score state, so teams protecting leads aren't penalized for sitting back.</li>
 <li><b>Backtest (2022-26, 128 team-seasons):</b> after 25 games, adjusted xG share predicts the rest of the season's goal share at r = 0.67, against 0.59 for actual goal share over the same games.</li>
 <li><b>Why adjust instead of filtering to close games:</b> a close-game filter (tied, or within one in the first two periods) keeps only 61% of 5v5 events. In the same backtest, score-adjusted metrics matched or beat the close-game versions in 10 of 12 comparisons (for example shot volume r = 0.60 adjusted vs 0.58 close-only, rebounds 0.42 vs 0.38).</li>
-<li><b>Read high danger as style, not strength:</b> on its own it predicts future goal share only weakly (r ≈ 0.33), because it rests on about 10% of shots. Overall chance quality is the spoke to trust most.</li>
+<li><b>Read high danger as style, not strength:</b> on its own it predicts future goal share only weakly (r ≈ 0.33), because it rests on about 10% of shots. Overall expected goals is the spoke to trust most.</li>
 </ul></details>
 <details><summary>Caveats worth knowing</summary><ul>
 <li><b>Finishing and goaltending are the noisiest numbers.</b> Shooting results swing on luck over 25-ish games; goalie GSAx is steadier but still needs a big sample.</li>
@@ -175,17 +175,17 @@ fetch("/data/nhl.json?v=__VER__").then(r=>r.json()).then(DATA=>{window.__NHL__=D
 const ALL=window.__NHL__;const D=ALL.teams;const GOAL=ALL.goalies;
 const NAMES={ANA:"Anaheim Ducks",BOS:"Boston Bruins",BUF:"Buffalo Sabres",CAR:"Carolina Hurricanes",CBJ:"Columbus Blue Jackets",CGY:"Calgary Flames",CHI:"Chicago Blackhawks",COL:"Colorado Avalanche",DAL:"Dallas Stars",DET:"Detroit Red Wings",EDM:"Edmonton Oilers",FLA:"Florida Panthers",LAK:"Los Angeles Kings",MIN:"Minnesota Wild",MTL:"Montreal Canadiens",NJD:"New Jersey Devils",NSH:"Nashville Predators",NYI:"New York Islanders",NYR:"New York Rangers",OTT:"Ottawa Senators",PHI:"Philadelphia Flyers",PIT:"Pittsburgh Penguins",SEA:"Seattle Kraken",SJS:"San Jose Sharks",STL:"St. Louis Blues",TBL:"Tampa Bay Lightning",TOR:"Toronto Maple Leafs",UTA:"Utah Mammoth",VAN:"Vancouver Canucks",VGK:"Vegas Golden Knights",WPG:"Winnipeg Jets",WSH:"Washington Capitals"};
 const K=["qual","vol","hd","reb","fin","pen","st"];
-const LAB={vol:"Shot volume",qual:"Chance quality",hd:"High danger",reb:"Rebounds",st:"PP vs PK",fin:"Finishing vs goalie",pen:"Penalties"};
+const LAB={vol:"Shot volume",qual:"Expected goals",hd:"High danger",reb:"Rebounds",st:"PP vs PK",fin:"Finishing vs goalie",pen:"Penalties"};
 const SHORT={vol:"Volume",qual:"Quality",hd:"High dngr",reb:"Rebound",st:"PP/PK",fin:"Fin/GK",pen:"Penalty"};
 const ODESC={vol:"Shot attempts/60",qual:"xGF/60",hd:"HD xGF/60",reb:"Rebound xGF/60",st:"PP xGF/60",fin:"Goals − xG /60",pen:"Pen. drawn/60"};
 const DDESC={vol:"Attempts against/60",qual:"xGA/60",hd:"HD xGA/60",reb:"Rebound xGA/60",st:"PK xGA/60",fin:"Goalie GSAx/60",pen:"Pen. taken/60"};
 const DEF={
  vol:["Shot volume","5-on-5 shot attempts (Corsi) per 60 minutes, adjusted for score and home ice.","Attack: how much a team controls the puck and shoots. Defense: how many attempts it allows (fewer = higher percentile). It shows who drives play, not how dangerous the shots are."],
- qual:["Chance quality","5-on-5 expected goals (xG) per 60, score-and-venue adjusted. Every shot is weighted by its chance of scoring: distance, angle, shot type, rebound, rush.","The best single measure of creating and preventing chances, and the most predictive spoke (r = 0.67 for future goal share). Trust this one most."],
+ qual:["Expected goals","5-on-5 expected goals (xG) per 60, score-and-venue adjusted. Every shot is weighted by its chance of scoring: distance, angle, shot type, rebound, rush. It is volume times quality: how many unblocked shots a team takes (or allows) times how dangerous each one is on average. Point at this spoke to see the split.","The best single measure of creating and preventing chances, and the most predictive spoke (r = 0.67 for future goal share). Trust this one most."],
  hd:["High danger","5-on-5 xG from shots with at least a 20% chance of scoring: point-blank looks, net-front rebounds, cross-slot passes.","Read it as style (who gets to the net, who protects it) more than strength. It rests on about 10% of shots, so it is noisy."],
  reb:["Rebounds","5-on-5 xG from shots within 3 seconds of a save, by the same team.","Attack: crashing the net for second chances. Defense: clearing the crease and boxing out. Mostly a skater skill, not a goalie one."],
  st:["PP vs PK","Power-play xG created per 60 at 5-on-4, against the opponent's xG allowed per 60 at 4-on-5.","Measures chances on special teams rather than PP% or PK%, which swing on a handful of goals."],
- fin:["Finishing vs goalie","Attack: goals minus expected goals per 60, all situations (above zero = scoring more than the chances suggest). Defense: the selected goalie's goals saved above expected. On the default historical scale it's per 100 shots faced, so it can be compared with every goalie from the last three seasons at the same point; on “This season only” it's per 60 minutes, ranked among this season's goalies.","Both swing on luck over 25-odd games. Strong chance quality with poor finishing often means a team is better than its goals show, and the reverse means it may cool off. Changing the goalie picker changes the defense side."],
+ fin:["Finishing vs goalie","Attack: goals minus expected goals per 60, all situations (above zero = scoring more than the chances suggest). Defense: the selected goalie's goals saved above expected. On the default historical scale it's per 100 shots faced, so it can be compared with every goalie from the last three seasons at the same point; on “This season only” it's per 60 minutes, ranked among this season's goalies.","Both swing on luck over 25-odd games. Strong expected goals with poor finishing often means a team is better than its goals show, and the reverse means it may cool off. Changing the goalie picker changes the defense side."],
  pen:["Penalties","Attack: penalties drawn per 60. Defense: penalties taken per 60 (fewer = higher percentile).","Which side is likely to get more power plays."]};
 const fmt=(k,v)=>k==="vol"?v.toFixed(1):(k==="fin"?(v>0?"+":"")+v.toFixed(2):v.toFixed(2));
 const G={};
@@ -228,6 +228,7 @@ function radar(id,att,def,ca,cd){
       const pa=opc(att,k),pd=dp(def,k),e=pa-pd,dn=(k==="fin"&&G[def])?`${def} goalie ${lastName(G[def].name)}`:`${def} defense`;
       const line=(col,who,lab,val,p,fl)=>`<div class="tl"><i style="background:${col}"></i><span>${esc(who)}</span><b>${esc(val)}</b><em>${ord(p)} pctl</em></div><div class="tlab">${esc(lab)}${fl?esc(fl):""}</div>`;
       tip.innerHTML=`<div class="tt">${esc(LAB[k])}</div>`+line(ca,`${att} attack`,ODESC[k],fmt(k,ov(att,k)),pa,hflag(att,"o",k))+line(cd,dn,DDESC[k],fmt(k,dv(def,k)),pd,hflag(def,"d",k))
+        +(k==="qual"&&D[att].s&&D[def].s?`<div class="tlab" style="margin:6px 0 0">As played: ${esc(att)} ${D[att].s.ufpm.toFixed(1)} shots × ${D[att].s.selF.toFixed(3)} xG each · ${esc(def)} allows ${D[def].s.uapm.toFixed(1)} × ${D[def].s.selA.toFixed(3)} (unblocked, per 60)</div>`:"")
         +`<div class="te">${Math.abs(e)<10?"Even":`Edge: ${esc(e>0?att+" attack":def+" defense")} +${Math.abs(e)}`}</div>`;
       tip.style.opacity=1;const tw=tip.offsetWidth,th=tip.offsetHeight;
       let lx=x+(x>=cx?14:-tw-14),ly=y-th/2;lx=Math.min(Math.max(lx,0),W-tw);ly=Math.min(Math.max(ly,0),H-th);
@@ -313,8 +314,8 @@ function render(){
   figs[0]=radar("f1",A,B,"var(--a)","var(--b)");figs[1]=radar("f2",B,A,"var(--b)","var(--a)");
   roA.observe(document.querySelector("#f1 svg"));roB.observe(document.querySelector("#f2 svg"));
   {const S=[["pace","Pace","both teams' attempts/60","Tight-checking","Wide-open",v=>v.toFixed(1)+" att/60"],
-     ["selF","Shot selection","attack","Volume shooters","Quality hunters",v=>v.toFixed(3)+" xG/att"],
-     ["selA","Shots allowed","defense","Forces perimeter shots","Allows quality looks",v=>v.toFixed(3)+" xG/att"],
+     ["selF","Shot quality","attack: average xG per unblocked shot, not volume","Shoots from anywhere","Hunts the slot",v=>v.toFixed(3)+" xG/shot"],
+     ["selA","Shot quality allowed","defense: average xG per unblocked shot allowed","Keeps shots outside","Allows slot chances",v=>v.toFixed(3)+" xG/shot"],
      ["rush","Rush reliance","attack","Cycle team","Rush team",v=>(v*100).toFixed(1)+"% of xG"]];
    const lp=ALL.league.pace,pp=D[A].s.pace+D[B].s.pace-lp,dlt=pp-lp,tag=dlt>=5?"Track meet":dlt<=-5?"Grind":"Typical pace";const clash=Math.abs(D[A].s.pace-D[B].s.pace)>=12?` · <b>Pace clash</b>: ${D[A].s.pace>D[B].s.pace?A:B} wants it wide open, ${D[A].s.pace>D[B].s.pace?B:A} wants it tight`:"";
    document.getElementById("pace").innerHTML=`Projected pace: <b>${pp.toFixed(1)}</b> shot attempts per 60 (league ${lp.toFixed(1)}) · <b>${tag}</b>${clash}`;
@@ -532,7 +533,7 @@ function mmCard(){
   x.font=`700 30px ${BC}`;x.fillStyle="#6aabf1";x.fillText("x",64,70);const xw=x.measureText("x").width;x.fillStyle=INK;x.fillText("Gino",64+xw,70);
   x.font=`700 58px ${BC}`;x.fillStyle=INK;x.fillText("Biggest xG mismatches",64,140);
   const dd=new Date(MMD+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"});
-  const sub={all:"Overall: net chance-quality edge",o:"Attack edges: strong attacks vs weak defenses",d:"Defense edges: strong defenses vs weak attacks"}[MMV];
+  const sub={all:"Overall: net expected-goals edge",o:"Attack edges: strong attacks vs weak defenses",d:"Defense edges: strong defenses vs weak attacks"}[MMV];
   x.font=`500 22px ${BR}`;x.fillStyle=MUTE;x.fillText(`${dd} · ${sub}`,64,180);
   const T0=650,T1=1030;
   if(MMV!=="all"){x.textAlign="right";x.font=`500 18px ${BR}`;let lx=1136;[["defense",CD],["attack",CA]].forEach(([t,col])=>{x.fillStyle=MUTE;x.fillText(t,lx,180);lx-=x.measureText(t).width+8;x.fillStyle=col;x.beginPath();x.arc(lx-6,174,7,0,7);x.fill();lx-=30});x.textAlign="left"}

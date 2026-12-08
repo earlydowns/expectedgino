@@ -170,6 +170,7 @@ def metrics(df, toi, pens, goalie_rows):
     for tm in T:
         f, a_ = e[e.team == tm], e[e.opp == tm]; uf, ua = u[u.team == tm], u[u.opp == tm]; m = float(t55[tm]) / 3600
         T[tm]["s"] = dict(pace=round((len(f) + len(a_)) / m, 1), selF=round(float(uf.xg.mean()), 4), selA=round(float(ua.xg.mean()), 4),
+                         ufpm=round(len(uf) / m, 1), uapm=round(len(ua) / m, 1),
                           rush=round(float(uf.xg[uf.rush == 1].sum() / uf.xg.sum()), 3), rushA=round(float(ua.xg[ua.rush == 1].sum() / ua.xg.sum()), 3))
     for k in ["pace", "selF", "selA", "rush", "rushA"]:
         for tm, v in pct({tm: T[tm]["s"][k] for tm in T}, True).items(): T[tm].setdefault("sp", {})[k] = v
