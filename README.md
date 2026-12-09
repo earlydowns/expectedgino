@@ -54,15 +54,42 @@ python scripts/research/hist_reference.py 20242025 20252026 20262027
 Takes about 4 minutes. If the file is missing, the site falls back to this-season percentiles and hides the toggle.
 The goaltending spoke always ranks among this season's goalies.
 
-## Deploying (not done yet)
-`wrangler.jsonc` is ready but not connected. When expectedgino.com is registered: in Cloudflare go to
-Workers & Pages → Create → import this GitHub repo. Every push to `main` deploys from then on.
+## Deploying
+Cloudflare Workers Builds is connected to this repo (`wrangler.jsonc`). Every push to `main` deploys the site.
+Pull requests get a preview build and link (the `previews` block in `wrangler.jsonc`; previews have no crons).
 
 Data: NHL public API (api-web.nhle.com, api.nhle.com). Review the NHL's terms before monetizing.
 
 **Talent-adjusted xG.** The vs xG page, the game-page note and the private tracker add each team's shooter and
-goalie track records to xG (`compute.talent`, priors in `pipeline/talent_prior.json`; goalies shrunk by 3,000
-shots, shooters by 500). Each summer, after the xG model and the historical scale:
-```
-python scripts/research/talent_prior.py 20252026 20262027
-```
+goalie track records to xG (`compute.talent`; goalies shrunk by 3,000 shots, shooters by 500). The track records
+for the two most recent completed seasons are stored per season in `pipeline/talent_prior.json`; this season's
+shots are added on every run. On the first refresh of a new season the pipeline rolls the file forward by itself:
+it adds the season just finished from the repo's `cache/pbp/` and drops the oldest (`compute.roll_talent_prior`).
+A missing, malformed or out-of-date prior stops the run with an error instead of silently using unadjusted xG.
+
+## Maintenance
+Everything that keeps the site and the tracker current, in one place.
+
+**Automated (nothing to do)**
+| What | When | How |
+|---|---|---|
+| Data refresh and site rebuild | 4:17 AM, 11:47 AM, 4:23 PM Central | Cloudflare Worker cron dispatches `refresh.yml` (GitHub's own schedule is the backup); commits `site/`, `cache/`, `pipeline/talent_prior.json` |
+| Deploy | Every push to `main` | Cloudflare Workers Builds; PRs get a preview |
+| Talent prior roll-forward | First refresh of a new season | `compute.roll_talent_prior`, committed by the refresh workflow |
+| Private xG-gap tracker page | Scheduled task outside this repo | Runs `pipeline/tracker.py <season-start-year>` on a fresh clone |
+
+**Manual, once a year (in this order)**
+1. *Summer, optional: retrain the xG model* (`research.py`, see Model maintenance). Needs local `cache/history`.
+2. *Only if you retrained:* rebuild the historical radar scale (`hist_reference.py`), then the talent prior for the
+   two latest completed seasons, e.g. `python scripts/research/talent_prior.py 20252026 20262027`. Both depend on
+   the xG model. Without a retrain, skip this: the roll-forward handles the talent prior.
+3. *Before the new season's first game:* change the season start year from `2026` to `2027` in
+   `.github/workflows/refresh.yml` (`bash scripts/refresh.sh 2026`) and in the tracker's scheduled task
+   (`tracker.py 2026`). The first refresh after that rolls the talent prior forward.
+
+**If something breaks**
+- Pipeline error (including a talent prior problem): `refresh.sh` keeps the last published `nhl.json`, rebuilds the
+  pages from it and puts a yellow "NHL refresh failed" warning on the GitHub Actions run. Read the step log.
+- Roll-forward refuses an incomplete season (`cache/pbp/<season>` holds fewer games than a full regular season): run
+  `python pipeline/run.py <last-season-start-year>` once to pull the missing games, or rebuild with `talent_prior.py`.
+- The private tracker's scheduled task stops and reports instead of updating the page when `tracker.py` fails.
