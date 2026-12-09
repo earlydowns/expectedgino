@@ -140,7 +140,12 @@ if __name__ == "__main__":
                   ml_result=r.get("ml_result") or None, ml_units=num(r.get("ml_units")),
                   pl_result=r.get("pl_result") or None, pl_units=num(r.get("pl_units")), line_asof=r.get("line_asof"))
              for r in rows]
+    P = compute.load_talent_prior()   # already checked by compute.talent(); re-read here to describe it
+    talent_note = (f"On: goalie and shooter talent from {len(P['goalies'])} goalies and {len(P['shooters'])} shooters"
+                   + (f" (prior seasons {', '.join(map(str, P['seasons']))})" if P.get("seasons") else "")
+                   + f", shrunk by {P['KG']:,} shots (goalies) and {P['KF']:,} (shooters)")
     meta = [dict(label="tracker.py", value=open(__file__).read(), type="code", lang="python"),
+            dict(label="Talent adjustment", value=talent_note),
             dict(label="Prices", value="DraftKings via the NHL partner feed, last pre-game snapshot"),
             dict(label="Built", value=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"))]
     json.dump(dict(rows=clean, meta=meta), open(out, "w"))
