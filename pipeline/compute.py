@@ -346,15 +346,42 @@ def game_logs(df, games_sched, G, n_last=10, n_next=5):
         out[tm] = dict(last=last, next=nxt)
     return out
 
+TALENT_PRIOR = os.path.join(HERE, "talent_prior.json")
+MIN_PRIOR_GOALIES, MIN_PRIOR_SHOOTERS = 40, 300   # a full prior has ~100+ goalies and ~1,000 shooters
+
+
+def load_talent_prior(path=TALENT_PRIOR):
+    """Load and check pipeline/talent_prior.json. Raises instead of falling back to unadjusted ratings, so a
+    missing, empty or truncated prior stops the run rather than silently producing numbers without talent."""
+    fix = "regenerate it with scripts/research/talent_prior.py"
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"{path} is missing; {fix}")
+    try:
+        P = json.load(open(path))
+    except ValueError as e:
+        raise ValueError(f"{path} is not valid JSON ({e}); {fix}") from e
+    missing = [k for k in ("KG", "KF", "goalies", "shooters") if k not in P]
+    if missing:
+        raise ValueError(f"{path} lacks {', '.join(missing)}; {fix}")
+    if not all(isinstance(P[k], (int, float)) and P[k] > 0 for k in ("KG", "KF")):
+        raise ValueError(f"{path}: KG and KF must be positive numbers; {fix}")
+    for k, lo in (("goalies", MIN_PRIOR_GOALIES), ("shooters", MIN_PRIOR_SHOOTERS)):
+        v = P[k]
+        if not isinstance(v, dict) or len(v) < lo:
+            raise ValueError(f"{path}: {k} has {len(v) if isinstance(v, dict) else 'no'} entries, expected >= {lo}; {fix}")
+        bad = next((pid for pid, r in v.items() if not (isinstance(r, list) and len(r) == 3)), None)
+        if bad is not None:
+            raise ValueError(f"{path}: {k} entry {bad} is not [xg, goals, shots]; {fix}")
+    return P
+
+
 def talent(df):
     """Talent-adjusted expectations per team, per game: what its shooters' finishing and its goalies' saving
     are worth above a league-average xG shot, from two prior seasons (pipeline/talent_prior.json) plus this
     season, shrunk toward average (goalies by KG shots, shooters by KF). Backtest 2021-22 to 2025-26: adding
     both to net xG raised its correlation with rest-of-season points by ~0.03 at every point of the season,
     and lifted 'underrated team with the better xG' games from 55.9% to 60.7% wins."""
-    path = os.path.join(HERE, "talent_prior.json")
-    if not os.path.exists(path): return {}, {}
-    P = json.load(open(path)); KG, KF = P["KG"], P["KF"]
+    P = load_talent_prior(); KG, KF = P["KG"], P["KF"]
     ne = df[df.ev.isin(UNB) & (df.opp_g == 1)]
     def est(col, prior, K, sign):
         cur = ne[ne[col].notna()].groupby(col).agg(x=("xg", "sum"), g=("goal", "sum"), n=("xg", "size"))
