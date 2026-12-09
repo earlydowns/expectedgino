@@ -343,7 +343,7 @@ function render(){
      ["xgpct","5v5 xG share",v=>v.toFixed(1)+"%"],["xgf","5v5 xG for / 60",v=>v.toFixed(2)],["xga","5v5 xG against / 60",v=>v.toFixed(2)],
      ["pp","Power-play xG / 60",v=>v==null?"–":v.toFixed(2)],["pace","Pace (attempts / 60)",v=>v.toFixed(1)]];
    const cols=[[A,"road",true],[A,"home",false],[B,"home",true],[B,"road",false]];
-   document.getElementById("hasub").textContent=`In this game ${A} is on the road and ${B} is at home, so those columns are highlighted. Raw 5v5 numbers with no venue adjustment. League-wide, home teams get ${ALL.league.home_xg}% of 5v5 expected goals. With roughly 13 games per split, treat gaps under about 5 points of xG share as noise.`;
+   document.getElementById("hasub").textContent=`In this game ${A} is on the road and ${B} is at home, so those columns are highlighted. Raw 5v5 numbers with no venue adjustment. League-wide, home teams get ${ALL.league.home_xg}% of 5v5 expected goals. Across five seasons, a team's own home/road gap hasn't carried over to the rest of its season or to the next one, so read these splits as what has happened, not as a team-specific home edge.`;
    document.getElementById("hatbl").innerHTML=`<thead><tr><th></th>${cols.map(([t,v,on])=>`<th class="${on?"on":""}">${esc(t)} ${v==="home"?"at home":"on road"}</th>`).join("")}</tr></thead><tbody>`+
      H.map(([k,lab,f])=>`<tr><td>${lab}</td>${cols.map(([t,v,on])=>`<td class="${on?"on":""}">${f(D[t].ha[v][k])}</td>`).join("")}</tr>`).join("")+"</tbody>";}
   drawMM();if(VIEW==="lk")drawLK();luckNote();

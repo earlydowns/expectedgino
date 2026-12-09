@@ -1,0 +1,82 @@
+{
+ "league_home_share": {
+  "20212022": 52.11,
+  "20222023": 52.19,
+  "20232024": 51.55,
+  "20242025": 51.17,
+  "20252026": 51.16
+ },
+ "split_half_r_by_season": {
+  "20212022": -0.093,
+  "20222023": 0.023,
+  "20232024": -0.303,
+  "20242025": 0.126,
+  "20252026": 0.061
+ },
+ "split_half_r_pooled": 0.027,
+ "full_season_reliability": 0.053,
+ "yardstick_overall_share_split_half_r": 0.857,
+ "gap_sd_observed": 2.33,
+ "gap_sd_if_pure_noise": 2.28,
+ "gap_true_sd_est": 0.45,
+ "checkpoint_gap_to_rest": {
+  "10": {
+   "r": 0.096,
+   "slope": 0.032,
+   "n": 159
+  },
+  "20": {
+   "r": 0.054,
+   "slope": 0.028,
+   "n": 160
+  },
+  "30": {
+   "r": 0.015,
+   "slope": 0.01,
+   "n": 160
+  },
+  "41": {
+   "r": 0.008,
+   "slope": 0.007,
+   "n": 160
+  },
+  "60": {
+   "r": 0.133,
+   "slope": 0.244,
+   "n": 160
+  }
+ },
+ "year_to_year_r": {
+  "20212022->20222023": -0.084,
+  "20222023->20232024": -0.168,
+  "20232024->20242025": 0.296,
+  "20242025->20252026": 0.101
+ },
+ "year_to_year_r_mean": 0.036,
+ "rest_of_season_rmse_weighted": {
+  "10": {
+   "overall+edge": 21.683,
+   "own split": 23.581,
+   "shrunk split": NaN,
+   "overall only": 21.949
+  },
+  "20": {
+   "overall+edge": 21.238,
+   "own split": 21.833,
+   "shrunk split": 21.255,
+   "overall only": 21.517
+  },
+  "30": {
+   "overall+edge": 21.111,
+   "own split": 21.504,
+   "shrunk split": 21.125,
+   "overall only": 21.37
+  },
+  "41": {
+   "overall+edge": 21.057,
+   "own split": 21.363,
+   "shrunk split": 21.069,
+   "overall only": 21.322
+  }
+ }
+}
