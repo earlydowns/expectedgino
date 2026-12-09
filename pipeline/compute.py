@@ -15,8 +15,7 @@ def secs(t):
     m, s = t.split(":"); return int(m) * 60 + int(s)
 
 def load_games(season):
-    for fn in sorted(glob.glob(os.path.join(CACHE, "pbp", str(season), "*.json.gz"))):
-        yield json.load(gzip.open(fn, "rt"))
+    yield from _load_from(CACHE, season)
 
 def parse(games):
     shots, toi, pens = [], [], []
@@ -349,31 +348,106 @@ def game_logs(df, games_sched, G, n_last=10, n_next=5):
 
 TALENT_PRIOR = os.path.join(HERE, "talent_prior.json")
 MIN_PRIOR_GOALIES, MIN_PRIOR_SHOOTERS = 40, 300   # a full prior has ~100+ goalies and ~1,000 shooters
+PRIOR_SEASONS = 2                                  # completed seasons behind the current one
+PRIOR_FIX = "rebuild it with scripts/research/talent_prior.py (see README, Maintenance)"
 
 
-def load_talent_prior(path=TALENT_PRIOR):
-    """Load and check pipeline/talent_prior.json. Raises instead of falling back to unadjusted ratings, so a
-    missing, empty or truncated prior stops the run rather than silently producing numbers without talent."""
-    fix = "regenerate it with scripts/research/talent_prior.py"
+def prev_season(season, back=1):
+    """20262027 -> 20252026 (back=1), 20242025 (back=2)."""
+    y = season // 10000 - back
+    return int(f"{y}{y + 1}")
+
+
+def season_of(df):
+    """Season id (e.g. 20262027) of a shot table, from its game ids (2026020001 -> 2026)."""
+    y = int(str(int(df.game.iloc[0]))[:4])
+    return int(f"{y}{y + 1}")
+
+
+def prior_block(df):
+    """One season's track records from a shot table with xG: {goalies|shooters: {id: [xg, goals, shots]}},
+    on shots at a goalie (empty net excluded)."""
+    ne = df[df.ev.isin(UNB) & (df.opp_g == 1)]
+    def pack(col):
+        d = ne[ne[col].notna()].groupby(col).agg(x=("xg", "sum"), g=("goal", "sum"), n=("xg", "size"))
+        return {str(int(k)): [round(float(r.x), 2), int(r.g), int(r.n)] for k, r in d.iterrows()}
+    return dict(goalies=pack("goalie"), shooters=pack("shooter"))
+
+
+def _write_prior(P, path):
+    tmp = path + ".tmp"
+    json.dump(P, open(tmp, "w"), separators=(",", ":")); os.replace(tmp, path)
+
+
+def roll_talent_prior(season, path=TALENT_PRIOR, pbp_root=None):
+    """Bring the prior up to date for `season`: add the season just completed from the repo's own play-by-play
+    (cache/pbp/<season>) and drop anything older than PRIOR_SEASONS. Runs by itself on the first refresh of a new
+    season. Refuses an incomplete season. Returns the list of season ids added."""
+    P = json.load(open(path)); blocks = P["seasons"]
+    want = [prev_season(season, b) for b in range(PRIOR_SEASONS, 0, -1)]
+    added = []
+    for s in want:
+        if str(s) in blocks: continue
+        if s != want[-1]:
+            raise ValueError(f"{path} lacks {s}, which is older than the repo keeps; {PRIOR_FIX}")
+        root = pbp_root or CACHE
+        if not os.path.isdir(os.path.join(root, "pbp", str(s))):
+            raise ValueError(f"{path} lacks {s} and cache/pbp/{s} is not in the repo; {PRIOR_FIX}")
+        df, _, _ = parse(_load_from(root, s)); df = add_xg(df)
+        games, teams = df.game.nunique(), len(set(df.team))
+        if games < teams * 41:   # every team plays 82, so a full regular season has teams * 41 games
+            raise ValueError(f"cache/pbp/{s} has {games} games, short of a full season ({teams * 41}); {PRIOR_FIX}")
+        blocks[str(s)] = prior_block(df); added.append(s)
+    for s in list(blocks):
+        if int(s) not in want: del blocks[s]
+    if added: _write_prior(P, path)
+    return added
+
+
+def _load_from(root, season):
+    for fn in sorted(glob.glob(os.path.join(root, "pbp", str(season), "*.json.gz"))):
+        yield json.load(gzip.open(fn, "rt"))
+
+
+def load_talent_prior(path=TALENT_PRIOR, season=None):
+    """Load and check pipeline/talent_prior.json; return it with the seasons combined (goalies/shooters:
+    {id: [xg, goals, shots]}, seasons: [ids]). Raises instead of falling back to unadjusted ratings, so a missing,
+    truncated or out-of-date prior stops the run rather than silently producing numbers without talent.
+    With `season`, the prior must hold exactly the PRIOR_SEASONS seasons before it; a missing last season is
+    first added from the repo's play-by-play (roll_talent_prior)."""
     if not os.path.exists(path):
-        raise FileNotFoundError(f"{path} is missing; {fix}")
+        raise FileNotFoundError(f"{path} is missing; {PRIOR_FIX}")
     try:
         P = json.load(open(path))
     except ValueError as e:
-        raise ValueError(f"{path} is not valid JSON ({e}); {fix}") from e
-    missing = [k for k in ("KG", "KF", "goalies", "shooters") if k not in P]
+        raise ValueError(f"{path} is not valid JSON ({e}); {PRIOR_FIX}") from e
+    missing = [k for k in ("KG", "KF", "seasons") if k not in P]
     if missing:
-        raise ValueError(f"{path} lacks {', '.join(missing)}; {fix}")
+        raise ValueError(f"{path} lacks {', '.join(missing)}; {PRIOR_FIX}")
     if not all(isinstance(P[k], (int, float)) and P[k] > 0 for k in ("KG", "KF")):
-        raise ValueError(f"{path}: KG and KF must be positive numbers; {fix}")
+        raise ValueError(f"{path}: KG and KF must be positive numbers; {PRIOR_FIX}")
+    if not isinstance(P["seasons"], dict) or not P["seasons"]:
+        raise ValueError(f"{path}: seasons must map season ids to track records; {PRIOR_FIX}")
+    if season is not None:
+        want = sorted(prev_season(season, b) for b in range(1, PRIOR_SEASONS + 1))
+        if sorted(int(s) for s in P["seasons"]) != want:
+            roll_talent_prior(season, path)
+            return load_talent_prior(path)
+    out = dict(KG=P["KG"], KF=P["KF"], seasons=sorted(int(s) for s in P["seasons"]), goalies={}, shooters={})
+    for s, b in P["seasons"].items():
+        for k in ("goalies", "shooters"):
+            v = b.get(k) if isinstance(b, dict) else None
+            if not isinstance(v, dict):
+                raise ValueError(f"{path}: season {s} has no {k}; {PRIOR_FIX}")
+            for pid, r in v.items():
+                if not (isinstance(r, list) and len(r) == 3):
+                    raise ValueError(f"{path}: season {s} {k} entry {pid} is not [xg, goals, shots]; {PRIOR_FIX}")
+                c = out[k].setdefault(pid, [0.0, 0, 0])
+                out[k][pid] = [round(c[0] + r[0], 2), c[1] + r[1], c[2] + r[2]]
     for k, lo in (("goalies", MIN_PRIOR_GOALIES), ("shooters", MIN_PRIOR_SHOOTERS)):
-        v = P[k]
-        if not isinstance(v, dict) or len(v) < lo:
-            raise ValueError(f"{path}: {k} has {len(v) if isinstance(v, dict) else 'no'} entries, expected >= {lo}; {fix}")
-        bad = next((pid for pid, r in v.items() if not (isinstance(r, list) and len(r) == 3)), None)
-        if bad is not None:
-            raise ValueError(f"{path}: {k} entry {bad} is not [xg, goals, shots]; {fix}")
-    return P
+        if len(out[k]) < lo:
+            raise ValueError(f"{path}: {k} has {len(out[k])} entries, expected >= {lo}; {PRIOR_FIX}")
+    return out
 
 
 def talent(df):
@@ -382,7 +456,7 @@ def talent(df):
     season, shrunk toward average (goalies by KG shots, shooters by KF). Backtest 2021-22 to 2025-26: adding
     both to net xG raised its correlation with rest-of-season points by ~0.03 at every point of the season,
     and lifted 'underrated team with the better xG' games from 55.9% to 60.7% wins."""
-    P = load_talent_prior(); KG, KF = P["KG"], P["KF"]
+    P = load_talent_prior(season=season_of(df)); KG, KF = P["KG"], P["KF"]
     ne = df[df.ev.isin(UNB) & (df.opp_g == 1)]
     def est(col, prior, K, sign):
         cur = ne[ne[col].notna()].groupby(col).agg(x=("xg", "sum"), g=("goal", "sum"), n=("xg", "size"))
