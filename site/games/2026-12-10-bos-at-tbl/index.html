@@ -114,9 +114,9 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 <section class="card rc"><button type="button" class="shr" data-i="2" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2 id="h2"></h2><p class="sub">Attack percentile vs defense percentile. Tap a spoke name for what it measures.</p><div class="legend" id="l2"></div><div class="fig" id="f2"><svg></svg><div class="tip"></div></div></section>
 </div>
 <section class="card gv form"><h2>Recent form and schedule</h2><p class="sub">Last 10 games: result, the 5-on-5 expected-goals share (score-adjusted), expected goals vs actual goals in all situations, and the starting goalie's goals saved above expected. Next 5: rest, back-to-backs and travel.</p><div class="formg"><div id="fmA"></div><div id="fmB"></div></div></section>
-<section class="card style gv"><h2>What kind of game?</h2><p class="sub">Style, not strength: each dot is a team's league percentile on a scale with no good or bad end. 5-on-5 only.</p><div class="legend" id="sl"></div><p class="sline" id="pace"></p><p class="sline" id="penl"></p><div id="srows"></div></section>
-<section class="card style gv"><h2>Schedule so far</h2><p class="sub">Average opponent faced, each opponent rated on its games against everyone else (5v5, score-adjusted xG). 100 = toughest schedule. NHL schedules even out over a season, so small gaps matter.</p><div class="legend" id="sosl"></div><p class="sline" id="sosline"></p><div id="sosrows"></div></section>
-<section class="card style gv"><h2>Home and road</h2><p class="sub" id="hasub"></p><div class="scroll"><table id="hatbl" class="ha"></table></div></section>
+<section class="card style gv rc"><button type="button" class="shr" data-i="style" aria-haspopup="dialog" aria-expanded="false" aria-label="Share What kind of game"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2>What kind of game?</h2><p class="sub">Style, not strength: each dot is a team's league percentile on a scale with no good or bad end. 5-on-5 only.</p><div class="legend" id="sl"></div><p class="sline" id="pace"></p><p class="sline" id="penl"></p><div id="srows"></div></section>
+<section class="card style gv rc"><button type="button" class="shr" data-i="sos" aria-haspopup="dialog" aria-expanded="false" aria-label="Share Schedule so far"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2>Schedule so far</h2><p class="sub">Average opponent faced, each opponent rated on its games against everyone else (5v5, score-adjusted xG). 100 = toughest schedule. NHL schedules even out over a season, so small gaps matter.</p><div class="legend" id="sosl"></div><p class="sline" id="sosline"></p><div id="sosrows"></div></section>
+<section class="card style gv rc"><button type="button" class="shr" data-i="ha" aria-haspopup="dialog" aria-expanded="false" aria-label="Share Home and road"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button><h2>Home and road</h2><p class="sub" id="hasub"></p><div class="scroll"><table id="hatbl" class="ha"></table></div></section>
 <div class="edges gv">
 <section class="card"><h2 id="e1h"></h2><p class="sub">Percentile gap between attack and defense, labeled with whoever holds the edge (within 10 = even).</p><div id="e1"></div></section>
 <section class="card"><h2 id="e2h"></h2><p class="sub">Percentile gap between attack and defense, labeled with whoever holds the edge (within 10 = even).</p><div id="e2"></div></section>
@@ -170,7 +170,7 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 <div class="smodal" id="smodal" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="smT"><button type="button" class="sx" aria-label="Close">×</button><h3 id="smT">Share</h3><img id="smImg" alt=""><div class="sacts"><button type="button" data-act="native" class="pri">Share image…</button><button type="button" data-act="xpost" class="pri"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18.1h1.7L6.3 3.8H4.5l13.3 16.3Z"/></svg>Copy image &amp; post on X</button><button type="button" data-act="copyimg">Copy image</button><button type="button" data-act="save">Save image</button><button type="button" data-act="x">Post link only</button><button type="button" data-act="copy">Copy link</button></div><p class="smsg" id="smsg" aria-live="polite"></p></div></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="shT" hidden><button type="button" class="x" id="shX" aria-label="Close">×</button><h3 id="shT"></h3><p id="shA"></p><p id="shB"></p><div id="shC" class="shc"></div><p class="note">Percentiles: 100 = best on that side, on the scale set above the radars. Where the attack's shape reaches past the defense's, the attack has the edge.</p></div>
 <script>
-fetch("/data/nhl.json?v=20261209T1748+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
+fetch("/data/nhl.json?v=20261209T2224+0000").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
 
 const ALL=window.__NHL__;const D=ALL.teams;const GOAL=ALL.goalies;
 const NAMES={ANA:"Anaheim Ducks",BOS:"Boston Bruins",BUF:"Buffalo Sabres",CAR:"Carolina Hurricanes",CBJ:"Columbus Blue Jackets",CGY:"Calgary Flames",CHI:"Chicago Blackhawks",COL:"Colorado Avalanche",DAL:"Dallas Stars",DET:"Detroit Red Wings",EDM:"Edmonton Oilers",FLA:"Florida Panthers",LAK:"Los Angeles Kings",MIN:"Minnesota Wild",MTL:"Montreal Canadiens",NJD:"New Jersey Devils",NSH:"Nashville Predators",NYI:"New York Islanders",NYR:"New York Rangers",OTT:"Ottawa Senators",PHI:"Philadelphia Flyers",PIT:"Pittsburgh Penguins",SEA:"Seattle Kraken",SJS:"San Jose Sharks",STL:"St. Louis Blues",TBL:"Tampa Bay Lightning",TOR:"Toronto Maple Leafs",UTA:"Utah Mammoth",VAN:"Vancouver Canucks",VGK:"Vegas Golden Knights",WPG:"Winnipeg Jets",WSH:"Washington Capitals"};
@@ -343,7 +343,7 @@ function render(){
      ["xgpct","5v5 xG share",v=>v.toFixed(1)+"%"],["xgf","5v5 xG for / 60",v=>v.toFixed(2)],["xga","5v5 xG against / 60",v=>v.toFixed(2)],
      ["pp","Power-play xG / 60",v=>v==null?"–":v.toFixed(2)],["pace","Pace (attempts / 60)",v=>v.toFixed(1)]];
    const cols=[[A,"road",true],[A,"home",false],[B,"home",true],[B,"road",false]];
-   document.getElementById("hasub").textContent=`In this game ${A} is on the road and ${B} is at home, so those columns are highlighted. Raw 5v5 numbers with no venue adjustment. League-wide, home teams get ${ALL.league.home_xg}% of 5v5 expected goals. With roughly 13 games per split, treat gaps under about 5 points of xG share as noise.`;
+   document.getElementById("hasub").textContent=`In this game ${A} is on the road and ${B} is at home, so those columns are highlighted. Raw 5v5 numbers with no venue adjustment. League-wide, home teams get ${ALL.league.home_xg}% of 5v5 expected goals. Across five seasons, a team's own home/road gap hasn't carried over to the rest of its season or to the next one, so read these splits as what has happened, not as a team-specific home edge.`;
    document.getElementById("hatbl").innerHTML=`<thead><tr><th></th>${cols.map(([t,v,on])=>`<th class="${on?"on":""}">${esc(t)} ${v==="home"?"at home":"on road"}</th>`).join("")}</tr></thead><tbody>`+
      H.map(([k,lab,f])=>`<tr><td>${lab}</td>${cols.map(([t,v,on])=>`<td class="${on?"on":""}">${f(D[t].ha[v][k])}</td>`).join("")}</tr>`).join("")+"</tbody>";}
   drawMM();if(VIEW==="lk")drawLK();luckNote();
@@ -584,8 +584,51 @@ function lkCard(){
   x.textAlign="right";x.font=`400 17px ${BR}`;x.fillStyle=MUTE;x.fillText("Green = underrated · Red = overrated · empty-net shots excluded",G1,H-40);x.textAlign="left";
   return c;
 }
+function cardImg(kind){
+  const W=1200,H=675,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  const BG="#0c1a2e",INK="#eef3f9",MUTE="#9fb0c5",GRID="#24304a",CA="#338ced",CB="#e76624",BC='"Barlow Condensed",Barlow,sans-serif',BR='Barlow,sans-serif';
+  x.fillStyle=BG;x.fillRect(0,0,W,H);x.textBaseline="alphabetic";
+  x.font=`700 30px ${BC}`;x.fillStyle="#6aabf1";x.fillText("x",64,64);const xw=x.measureText("x").width;x.fillStyle=INK;x.fillText("Gino",64+xw,64);
+  const title={style:"What kind of game?",sos:"Schedule so far",ha:"Home and road"}[kind];
+  x.font=`700 52px ${BC}`;x.fillStyle=INK;x.fillText(title,64,124);
+  const g=ALL.games.find(q=>q.a===A&&q.h===B);let sub=`${NAMES[A]} at ${NAMES[B]}`;if(g)sub+=" · "+new Date(g.date+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+  x.font=`500 21px ${BR}`;x.fillStyle=MUTE;x.fillText(sub,64,160);
+  x.textAlign="right";let lx=1136;[[B,CB],[A,CA]].forEach(([t,col])=>{x.font=`600 19px ${BR}`;x.fillStyle=INK;x.fillText(t,lx,160);lx-=x.measureText(t).width+10;x.fillStyle=col;x.beginPath();x.arc(lx-6,153,8,0,7);x.fill();lx-=32});x.textAlign="left";
+  const T0=430,T1=1136;
+  const strip=(y,lab,sub_,lo,hi,pa,pb,va,vb)=>{
+    x.font=`600 23px ${BR}`;x.fillStyle=INK;x.fillText(lab,64,y+6);x.font=`400 16px ${BR}`;x.fillStyle=MUTE;x.fillText(sub_,64,y+30,T0-90);
+    x.strokeStyle=GRID;x.lineWidth=4;x.lineCap="round";x.beginPath();x.moveTo(T0,y);x.lineTo(T1,y);x.stroke();
+    x.lineWidth=2;x.strokeStyle=MUTE;x.globalAlpha=.6;const mx=(T0+T1)/2;x.beginPath();x.moveTo(mx,y-9);x.lineTo(mx,y+9);x.stroke();x.globalAlpha=1;
+    const px=p=>T0+(T1-T0)*p/100,close=Math.abs(pa-pb)<5;
+    [[pb,CB,close?6:0],[pa,CA,close?-6:0]].forEach(([p,col,off])=>{x.beginPath();x.arc(px(p),y+off,10,0,7);x.fillStyle=col;x.fill();x.lineWidth=3;x.strokeStyle=BG;x.stroke()});
+    x.lineCap="butt";x.font=`400 16px ${BR}`;x.fillStyle=MUTE;x.fillText(lo,T0,y+32);x.textAlign="right";x.fillText(hi,T1,y+32);x.textAlign="center";x.fillStyle=INK;x.font=`500 17px ${BR}`;x.fillText(`${A} ${va} · ${B} ${vb}`,(T0+T1)/2,y+32);x.textAlign="left"};
+  const plain=el=>{const d=document.getElementById(el);return d?d.textContent.trim():""};
+  let y=212;
+  if(kind==="style"){
+    x.font=`500 21px ${BR}`;x.fillStyle=INK;x.fillText(plain("pace"),64,y,1072);y+=30;
+    const pn=plain("penl");if(/^(Penalty-heavy|Clean) matchup/.test(pn)){x.fillStyle=MUTE;x.font=`400 18px ${BR}`;x.fillText(pn.split(". ")[0]+". "+pn.split(". ")[1].replace(/\.$/,"")+".",64,y,1072);y+=26}
+    y+=34;const S=[["pace","Pace","both teams' attempts/60","Tight-checking","Wide-open",v=>v.toFixed(1)+" att/60"],["selF","Shot quality","avg xG per unblocked shot","Shoots from anywhere","Hunts the slot",v=>v.toFixed(3)+" xG/shot"],
+      ["selA","Shot quality allowed","avg xG per shot allowed","Keeps shots outside","Allows slot chances",v=>v.toFixed(3)+" xG/shot"],["rush","Rush reliance","share of xG off the rush","Cycle team","Rush team",v=>(v*100).toFixed(1)+"%"]];
+    const step=(555-y)/(S.length-1);S.forEach(([k,lab,sb,lo,hi,f],i)=>strip(y+i*step,lab,sb,lo,hi,D[A].sp[k],D[B].sp[k],f(D[A].s[k]),f(D[B].s[k])));
+  }else if(kind==="sos"){
+    x.font=`500 21px ${BR}`;x.fillStyle=INK;x.fillText(plain("sosline"),64,y,1072);y+=70;
+    const Rr=[["all","Overall","opponents' adj. xG share","Easiest","Toughest",v=>v.toFixed(1)+"%"],["off","Offenses faced","opponents' xG for/60","Weakest","Strongest",v=>v.toFixed(2)],["dfn","Defenses faced","opponents' xG against/60","Weakest","Strongest",v=>v.toFixed(2)]];
+    Rr.forEach(([k,lab,sb,lo,hi,f],i)=>strip(y+i*120,lab,sb,lo,hi,D[A].sosp[k],D[B].sosp[k],f(D[A].sos[k]),f(D[B].sos[k])));
+  }else{
+    const Hh=[["gp","Games",v=>String(v)],["gf","Goals for / game",v=>v.toFixed(2)],["ga","Goals against / game",v=>v.toFixed(2)],["xgpct","5v5 xG share",v=>v.toFixed(1)+"%"],["xgf","5v5 xG for / 60",v=>v.toFixed(2)],["xga","5v5 xG against / 60",v=>v.toFixed(2)],["pp","Power-play xG / 60",v=>v==null?"–":v.toFixed(2)],["pace","Pace (attempts / 60)",v=>v.toFixed(1)]];
+    const cols=[[A,"road",true,CA],[A,"home",false,CA],[B,"home",true,CB],[B,"road",false,CB]],cx=[560,710,860,1010],cw=140;
+    cols.forEach(([t,v,on,col],j)=>{if(on){x.fillStyle=col;x.globalAlpha=.14;x.fillRect(cx[j],y-14,cw,42+Hh.length*39);x.globalAlpha=1}
+      x.textAlign="center";x.font=`600 19px ${BR}`;x.fillStyle=on?INK:MUTE;x.fillText(`${t} ${v==="home"?"at home":"on road"}`,cx[j]+cw/2,y+14)});
+    let yy=y+28;Hh.forEach(([k,lab,f])=>{x.strokeStyle=GRID;x.lineWidth=1;x.beginPath();x.moveTo(64,yy);x.lineTo(1150,yy);x.stroke();
+      x.textAlign="left";x.font=`500 20px ${BR}`;x.fillStyle=INK;x.fillText(lab,64,yy+27);
+      cols.forEach(([t,v,on],j)=>{x.textAlign="center";x.font=`${on?600:400} 21px ${BR}`;x.fillStyle=on?INK:MUTE;x.fillText(f(D[t].ha[v][k]),cx[j]+cw/2,yy+27)});yy+=39});
+    x.textAlign="left";x.font=`400 16px ${BR}`;x.fillStyle=MUTE;x.fillText(`Highlighted: tonight's venues. Raw 5v5 numbers; league-wide, home teams get ${ALL.league.home_xg}% of 5v5 xG.`,64,yy+24,1072);
+  }
+  x.textAlign="left";x.font=`600 22px ${BR}`;x.fillStyle=INK;x.fillText("expectedgino.com",64,H-36);const uw=x.measureText("expectedgino.com").width;x.font=`500 22px ${BR}`;x.fillStyle=MUTE;x.fillText("  ·  @expectedgino",64+uw,H-36);
+  return c;
+}
 const MMNAME={all:"Overall",o:"Attack edges",d:"Defense edges"};
-const shareInfo=i=>{if(i==="lk"){const v={off:"offense",def:"defense",net:"net"}[LKV],dir=LKS==="gap"&&LKD>0?"overrated":"underrated";return{lk:true,url:location.origin+"/luck/",text:`Most ${dir} NHL teams by xG (${v})`,file:`xg-${dir}-${v}.png`}}if(i==="mm"){const dd=new Date(MMD+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});return{mm:true,url:location.origin+"/mismatches/",text:`Biggest xG mismatches, ${dd}: ${MMNAME[MMV].toLowerCase()}`,file:`xg-mismatches-${MMD}-${MMNAME[MMV].toLowerCase().replace(" ","-")}.png`}}
+const shareInfo=i=>{if(["style","sos","ha"].includes(i)){const g=ALL.games.find(q=>q.a===A&&q.h===B),T={style:"What kind of game",sos:"Schedule so far",ha:"Home and road"}[i];return{card:i,url:location.origin+(g?`/games/${g.date}-${A.toLowerCase()}-at-${B.toLowerCase()}/`:`/#${A.toLowerCase()}-${B.toLowerCase()}`),text:`${T}: ${NAMES[A]} at ${NAMES[B]}`,file:`${A}-at-${B}-${i}.png`.toLowerCase()}}if(i==="lk"){const v={off:"offense",def:"defense",net:"net"}[LKV],dir=LKS==="gap"&&LKD>0?"overrated":"underrated";return{lk:true,url:location.origin+"/luck/",text:`Most ${dir} NHL teams by xG (${v})`,file:`xg-${dir}-${v}.png`}}if(i==="mm"){const dd=new Date(MMD+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});return{mm:true,url:location.origin+"/mismatches/",text:`Biggest xG mismatches, ${dd}: ${MMNAME[MMV].toLowerCase()}`,file:`xg-mismatches-${MMD}-${MMNAME[MMV].toLowerCase().replace(" ","-")}.png`}}
 const att=i==="1"?A:B,def=i==="1"?B:A,g=ALL.games.find(q=>q.a===A&&q.h===B);
   const url=location.origin+(g?`/games/${g.date}-${A.toLowerCase()}-at-${B.toLowerCase()}/`:`/#${A.toLowerCase()}-${B.toLowerCase()}`);
   return{att,def,url,text:`${NAMES[att]} attack vs ${NAMES[def]} defense — ${NAMES[A]} at ${NAMES[B]} matchup radar`,file:`${att}-attack-vs-${def}-defense.png`.toLowerCase()}};
@@ -596,9 +639,9 @@ const intent=s=>`https://x.com/intent/post?text=${encodeURIComponent(s.text+" vi
 const closeMenu=()=>{smodal.hidden=true;document.body.style.overflow="";document.querySelectorAll(".shr").forEach(b=>b.setAttribute("aria-expanded","false"));if(lastBtn)lastBtn.focus()};
 document.querySelectorAll(".shr").forEach(btn=>btn.addEventListener("click",async e=>{
   e.stopPropagation();lastBtn=btn;shareI=btn.dataset.i;smsg.textContent="";
-  await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);const info=shareInfo(shareI),cv=info.mm?mmCard():info.lk?lkCard():shareCard(info.att,info.def);
+  await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);const info=shareInfo(shareI),cv=info.mm?mmCard():info.lk?lkCard():info.card?cardImg(info.card):shareCard(info.att,info.def);
   const blobP=new Promise(r=>cv.toBlob(r,"image/png"));CUR={info,cv,blobP};
-  smImg.src=cv.toDataURL("image/png");smImg.alt=info.text;smT.textContent=info.mm?"Share top 5":info.lk?"Share top 10":"Share this radar";
+  smImg.src=cv.toDataURL("image/png");smImg.alt=info.text;smT.textContent=info.mm?"Share top 5":info.lk?"Share top 10":info.card?"Share this card":"Share this radar";
   let can=false;try{const f=new File([await blobP],info.file,{type:"image/png"});can=!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(_){}
   smodal.querySelector('[data-act="native"]').hidden=!can;
   smodal.querySelector('[data-act="copyimg"]').hidden=!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);
