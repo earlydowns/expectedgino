@@ -82,7 +82,7 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 .xb{display:inline-flex;align-items:center;gap:6px}.xb span{position:relative;width:46px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.xb span::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--mute);opacity:.6}.xb span b{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
 .tag{display:inline-block;font:700 10.5px Barlow,sans-serif;letter-spacing:.04em;padding:1px 5px;border-radius:4px;border:1px solid var(--mute);color:var(--ink);margin-left:5px;vertical-align:1px}.ft tr.cur td{background:color-mix(in srgb,var(--a) 9%,transparent);font-weight:600}
 @media(max-width:860px){.formg{grid-template-columns:1fr}}@media(max-width:600px){.xb span{display:none}.ft td,.ft th{padding:6px 4px}}
-</style></head><body data-a="STL" data-h="DAL">
+#title a{color:inherit;text-decoration:underline;text-decoration-color:#35425c;text-decoration-thickness:2px;text-underline-offset:7px}#title a:hover{text-decoration-color:#6aabf1}</style></head><body data-a="STL" data-h="DAL">
 <header class="band"><div class="wrap">
 <div class="top"><a class="brand" href="/" aria-label="Expected Gino home"><span><span class="bx">x</span>Gino</span> <span class="bfull">Expected Gino</span></a><span class="upd" id="upd"></span></div>
 <div class="navrow"><nav class="nav" aria-label="Sections"><a href="/" id="navG">Games</a><a href="/mismatches/" id="navM">Mismatches</a><a href="/luck/" id="navL">vs xG</a><a href="/teams/">Teams</a></nav><a class="follow" href="https://x.com/expectedgino" rel="me noopener" target="_blank"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18.1h1.7L6.3 3.8H4.5l13.3 16.3Z"/></svg>Follow <b>@expectedgino</b></a></div>
@@ -287,7 +287,7 @@ function render(){
   fillG(gaS,A);fillG(gbS,B);drawGames();drawOdds();
   {const pa=probs(A)[0],pb=probs(B)[0];document.getElementById("gnote").textContent=(pa||pb)?`Projected starters: ${pa?pa.name+" "+Math.round(pa.p*100)+"%":"–"}, ${pb?pb.name+" "+Math.round(pb.p*100)+"%":"–"}. Model projection, not a confirmed start; pick another goalie to see that matchup.`:"Starter projections appear for upcoming games."}
   document.getElementById("gaL").textContent=`${NAMES[A]} goalie`;document.getElementById("gbL").textContent=`${NAMES[B]} goalie`;
-  document.getElementById("title").textContent=VIEW==="mm"?"Biggest xG mismatches":VIEW==="lk"?"Goals vs. expected goals":`${NAMES[A]} at ${NAMES[B]}`;
+  {const tl=document.getElementById("title"),tm=t=>`<a href="/teams/${t.toLowerCase()}/">${NAMES[t]}</a>`;if(VIEW==="mm"||VIEW==="lk")tl.textContent=VIEW==="mm"?"Biggest xG mismatches":"Goals vs. expected goals";else tl.innerHTML=`${tm(A)} at ${tm(B)}`;}
   const sw=c=>`<span class="sw" style="background:var(--${c})"></span>`;
   document.getElementById("h1").innerHTML=`<span>${esc(A)} attack</span> vs <span>${esc(B)} defense</span>`;
   document.getElementById("h2").innerHTML=`<span>${esc(B)} attack</span> vs <span>${esc(A)} defense</span>`;
