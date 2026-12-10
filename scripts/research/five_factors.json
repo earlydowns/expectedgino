@@ -1,0 +1,65 @@
+{
+ "team_seasons": 160,
+ "describe_gd": {
+  "r2": 0.999,
+  "beta_per_sd": {
+   "volume": 0.281,
+   "quality": 0.133,
+   "finishing": 0.229,
+   "goalie": 0.258,
+   "special": 0.165
+  },
+  "corr": {
+   "volume": 0.67,
+   "quality": 0.457,
+   "finishing": 0.334,
+   "goalie": 0.543,
+   "special": 0.625
+  },
+  "share_of_r2": {
+   "volume": 0.331,
+   "quality": 0.107,
+   "finishing": 0.134,
+   "goalie": 0.246,
+   "special": 0.181
+  }
+ },
+ "predict_second_half_gd": {
+  "r2": 0.536,
+  "beta_per_sd": {
+   "volume": 0.256,
+   "quality": 0.119,
+   "finishing": 0.2,
+   "goalie": 0.15,
+   "special": 0.178
+  },
+  "corr": {
+   "volume": 0.541,
+   "quality": 0.311,
+   "finishing": 0.233,
+   "goalie": 0.236,
+   "special": 0.494
+  },
+  "share_of_r2": {
+   "volume": 0.4,
+   "quality": 0.107,
+   "finishing": 0.135,
+   "goalie": 0.103,
+   "special": 0.254
+  }
+ },
+ "sd": {
+  "volume": 3.356,
+  "quality": 0.285,
+  "finishing": 0.229,
+  "goalie": 0.259,
+  "special": 0.165
+ },
+ "predict_single_factor_r": {
+  "volume": 0.541,
+  "quality": 0.311,
+  "finishing": 0.233,
+  "goalie": 0.236,
+  "special": 0.494
+ }
+}
