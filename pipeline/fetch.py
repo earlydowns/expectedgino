@@ -60,6 +60,16 @@ def pbp(season, games):
                transform=compact, keep_if=lambda o: o.get("state") in FINAL)
     print(f"  play-by-play: {n_new} newly finished games pulled")
 
+def skaters(season):
+    """Skater names for box scores (one call for the whole league)."""
+    out, start, total = [], 0, 1
+    while start < total:   # the stats API caps skater pages at 100 rows
+        url = f"{STATS}/skater/summary?start={start}&limit=100&cayenneExp=seasonId={season}%20and%20gameTypeId=2"
+        d = cached(url, os.path.join(CACHE, "skaters", str(season), f"{start}.json"), max_age=12 * 3600)
+        out += d["data"]; total = d.get("total", 0); start += 100
+        if not d["data"]: break
+    return out
+
 def goalies(season):
     url = f"{STATS}/goalie/summary?limit=-1&cayenneExp=seasonId={season}%20and%20gameTypeId=2"
     return cached(url, os.path.join(CACHE, "goalies", f"{season}.json"), max_age=3 * 3600)["data"]

@@ -490,3 +490,61 @@ def run(season, games_sched, goalie_rows, out, odds=None):
     lg_ratio = df.goal[df.ev.isin(UNB) & (df.opp_g == 1)].sum() / df.xg.sum()
     print(f"  computed: {data['games_counted']} games through {data['asof']}, {len(G)} goalies, "
           f"{len(data['games'])} upcoming games; league goals/xG {lg_ratio:.3f}")
+
+
+def _dist(ps):
+    """Goal-count distribution from independent shot probabilities (Poisson-binomial)."""
+    d = np.zeros(len(ps) + 1); d[0] = 1.0
+    for p in ps:
+        d[1:] = d[1:] * (1 - p) + d[:-1] * p; d[0] *= (1 - p)
+    return d
+
+
+def box_run(season, games_sched, goalie_rows, skater_rows, out):
+    """Box scores for every finished game: xG by situation, shots, high danger, power play, goalies (saves
+    above expected), top skaters by xG, a shot-by-shot xG timeline and post-game win expectancy (how often
+    each team wins if the game's unblocked shots at a goalie are replayed with their xG; ties split 50/50)."""
+    df, _, _ = parse(load_games(season)); df = add_xg(df)
+    names = {int(r["playerId"]): r.get("skaterFullName") for r in skater_rows}
+    names.update({int(r["playerId"]): r.get("goalieFullName") for r in goalie_rows})
+    nm = lambda pid: names.get(int(pid)) or f"#{int(pid)}" if pid == pid and pid is not None else "Unknown"
+    fin = {g["id"]: g for g in games_sched if g["state"] in ("OFF", "FINAL") and g.get("as") is not None}
+    BOX = []
+    for gid, d in df[df.game.isin(list(fin))].groupby("game"):
+        g = fin[gid]; A, H = g["away"], g["home"]
+        side = lambda t: "a" if t == A else "h"
+        u = d[d.ev.isin(UNB)]; un = u[u.opp_g == 1]
+        rec = dict(id=int(gid), date=g["date"], away=A, home=H, score=[g["as"], g["hs"]], lpt=g.get("lpt") or "REG")
+        for t in (A, H):
+            k = side(t); m, o = d[d.team == t], un[un.team == t]
+            pp = o[o.own_sk > o.opp_sk]; e5 = o[o.ev5]
+            rec[k] = dict(xg=round(float(o.xg.sum()), 2), xg5=round(float(e5.xg.sum()), 2),
+                          sog=int(m.ev.isin(["shot-on-goal", "goal"]).sum()), att=len(m),
+                          hd=int((o.xg >= 0.2).sum()), ppxg=round(float(pp.xg.sum()), 2), ppg=int(pp.goal.sum()),
+                          xg5pct=None)
+        tot5 = rec["a"]["xg5"] + rec["h"]["xg5"]
+        for k in ("a", "h"): rec[k]["xg5pct"] = round(100 * rec[k]["xg5"] / tot5, 1) if tot5 else None
+        pa, ph = _dist(un[un.team == A].xg.values), _dist(un[un.team == H].xg.values)
+        M = np.outer(pa, ph); aw = float(np.tril(M, -1).sum()); tie = float(np.trace(M))
+        rec["we"] = dict(a=round(100 * (aw + tie / 2), 1), h=round(100 * (1 - aw - tie / 2), 1))
+        gl = []
+        sg = d[d.ev.isin(["shot-on-goal", "goal"]) & d.goalie.notna()]
+        for gk, r in sg.groupby("goalie"):
+            x = un[un.goalie == gk]; ga = int(r.goal.sum())
+            gl.append(dict(name=nm(gk), team=r.opp.iloc[0], sa=len(r), sv=len(r) - ga, ga=ga,
+                           xga=round(float(x.xg.sum()), 2), gsax=round(float(x.xg.sum()) - ga, 2)))
+        rec["goalies"] = sorted(gl, key=lambda x: (x["team"] != A, -x["sa"]))
+        sk = u[u.shooter.notna()].groupby(["shooter", "team"]).agg(xg=("xg", "sum"), g=("goal", "sum"), n=("xg", "size")).reset_index()
+        sk = sk.sort_values("xg", ascending=False).head(6)
+        rec["top"] = [dict(name=nm(r.shooter), team=r.team, xg=round(float(r.xg), 2), g=int(r.g), sh=int(r.n)) for _, r in sk.iterrows()]
+        rec["tl"] = [[int(r.t), 0 if r.team == A else 1, round(float(r.xg), 3), int(r.goal)] for _, r in un.sort_values("t").iterrows()]
+        en = u[(u.opp_g == 0) & (u.goal == 1)]
+        rec["goals"] = [dict(t=int(r.t), s=0 if r.team == A else 1, who=nm(r.shooter) if r.shooter == r.shooter else "",
+                             st="EN" if r.opp_g == 0 else "PP" if r.own_sk > r.opp_sk else "SH" if r.own_sk < r.opp_sk else "")
+                        for _, r in pd.concat([un[un.goal == 1], en]).sort_values("t").iterrows()]
+        rec["end"] = int(max(3600, d.t.max()))
+        BOX.append(rec)
+    BOX.sort(key=lambda r: (r["date"], r["id"]))
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    json.dump(dict(season=str(season), games=BOX), open(out, "w"), separators=(",", ":"))
+    print(f"  box scores: {len(BOX)} games")
