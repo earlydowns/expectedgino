@@ -1,0 +1,46 @@
+{
+ "10": {
+  "goal diff": 0.142,
+  "5v5 shot volume (Fenwick)": 0.15,
+  "5v5 xG share": 0.206,
+  "all-situation xG diff": 0.212,
+  "goal diff + volume": 0.201,
+  "xG diff + goal diff": 0.234,
+  "5v5 xG share + special teams xG": 0.216,
+  "xG (5v5 + ST) + finishing + goalie": 0.217,
+  "volume + 5v5 xG share + ST": 0.2
+ },
+ "20": {
+  "goal diff": 0.28,
+  "5v5 shot volume (Fenwick)": 0.255,
+  "5v5 xG share": 0.362,
+  "all-situation xG diff": 0.366,
+  "goal diff + volume": 0.343,
+  "xG diff + goal diff": 0.385,
+  "5v5 xG share + special teams xG": 0.376,
+  "xG (5v5 + ST) + finishing + goalie": 0.374,
+  "volume + 5v5 xG share + ST": 0.377
+ },
+ "30": {
+  "goal diff": 0.382,
+  "5v5 shot volume (Fenwick)": 0.226,
+  "5v5 xG share": 0.337,
+  "all-situation xG diff": 0.322,
+  "goal diff + volume": 0.401,
+  "xG diff + goal diff": 0.408,
+  "5v5 xG share + special teams xG": 0.335,
+  "xG (5v5 + ST) + finishing + goalie": 0.402,
+  "volume + 5v5 xG share + ST": 0.324
+ },
+ "41": {
+  "goal diff": 0.47,
+  "5v5 shot volume (Fenwick)": 0.248,
+  "5v5 xG share": 0.367,
+  "all-situation xG diff": 0.373,
+  "goal diff + volume": 0.472,
+  "xG diff + goal diff": 0.478,
+  "5v5 xG share + special teams xG": 0.366,
+  "xG (5v5 + ST) + finishing + goalie": 0.471,
+  "volume + 5v5 xG share + ST": 0.366
+ }
+}
