@@ -64,7 +64,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}.xh{display:inline-flex;align-items:center;gap:6px;font:600 14px Barlow,sans-serif;color:#9fb0c5;text-decoration:none;padding:6px 0}.xh:hover,.xh:focus-visible{color:#eef3f9}
 .rc{position:relative}.rc h2{padding-right:92px}.mm.rc h2,.lk.rc h2{padding-right:140px}
 .shr{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;gap:6px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font:600 14px Barlow,sans-serif;cursor:pointer;min-height:36px}.shr:hover,.shr[aria-expanded=true]{border-color:var(--a);color:var(--a)}
-.smodal{position:fixed;inset:0;z-index:40;background:rgba(6,12,22,.62);display:flex;align-items:center;justify-content:center;padding:16px}.smodal[hidden]{display:none}.sbox{position:relative;background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.35)}.sbox h3{margin:0 40px 12px 0;font:700 22px "Barlow Condensed",sans-serif}.sbox img{display:block;width:100%;border-radius:10px;border:1px solid var(--line)}.sx{position:absolute;top:10px;right:12px;width:36px;height:36px;border:0;background:none;color:var(--mute);font-size:26px;cursor:pointer;border-radius:8px}.sx:hover{background:var(--line)}.sacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.sacts button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}.sacts button:hover{border-color:var(--a)}.sacts button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.sacts button[hidden]{display:none}.smsg{margin:12px 2px 0;font-size:14px;min-height:1em}.smsg a{color:var(--a)}
+.smodal{position:fixed;inset:0;z-index:40;background:rgba(6,12,22,.62);display:flex;align-items:center;justify-content:center;padding:16px}.smodal[hidden]{display:none}.sbox{position:relative;background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.35)}.sbox h3{margin:0 40px 12px 0;font:700 22px "Barlow Condensed",sans-serif}.sbox img{display:block;width:100%;max-height:min(46vh,430px);object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#0c1a2e}.spair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.spair figure{margin:0;display:flex;flex-direction:column;gap:8px}.spair img{max-height:none}.spair button{min-height:40px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}.spair button:hover{border-color:var(--a)}.spair button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}@media(max-width:560px){.spair{grid-template-columns:1fr}}.spair[hidden],.sbox img[hidden]{display:none}.sx{position:absolute;top:10px;right:12px;width:36px;height:36px;border:0;background:none;color:var(--mute);font-size:26px;cursor:pointer;border-radius:8px}.sx:hover{background:var(--line)}.sacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.sacts button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}.sacts button:hover{border-color:var(--a)}.sacts button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.sacts button[hidden]{display:none}.smsg{margin:12px 2px 0;font-size:14px;min-height:1em}.smsg a{color:var(--a)}
 .mm{margin-bottom:20px}.mmbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:12px 0 6px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font:600 14px Barlow,sans-serif;cursor:pointer;min-height:36px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .mml{list-style:none;margin:0;padding:0;counter-reset:mm}.mml li{border-top:1px solid var(--line)}
@@ -167,7 +167,7 @@ body[data-view=mm] .gv{display:none!important}body:not([data-view=mm]) .mv{displ
 <p class="note">Follow <a href="https://x.com/expectedgino">@expectedgino</a> on X for daily matchup radars.</p>
 </section>
 </div></main>
-<div class="smodal" id="smodal" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="smT"><button type="button" class="sx" aria-label="Close">×</button><h3 id="smT">Share</h3><img id="smImg" alt=""><div class="sacts"><button type="button" data-act="native" class="pri">Share image…</button><button type="button" data-act="xpost" class="pri"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18.1h1.7L6.3 3.8H4.5l13.3 16.3Z"/></svg>Copy image &amp; post on X</button><button type="button" data-act="copyimg">Copy image</button><button type="button" data-act="save">Save image</button><button type="button" data-act="x">Post link only</button><button type="button" data-act="copy">Copy link</button></div><p class="smsg" id="smsg" aria-live="polite"></p></div></div>
+<div class="smodal" id="smodal" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="smT"><button type="button" class="sx" aria-label="Close">×</button><h3 id="smT">Share</h3><img id="smImg" alt=""><div id="smPair" class="spair" hidden></div><div class="sacts"><button type="button" data-act="native" class="pri">Share image…</button><button type="button" data-act="xpost" class="pri"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18.1h1.7L6.3 3.8H4.5l13.3 16.3Z"/></svg><span class="xl">Copy image &amp; post on X</span></button><button type="button" data-act="copyimg">Copy image</button><button type="button" data-act="save"><span class="sl">Save image</span></button><button type="button" data-act="x">Post link only</button><button type="button" data-act="copy">Copy link</button></div><p class="smsg" id="smsg" aria-live="polite"></p></div></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="shT" hidden><button type="button" class="x" id="shX" aria-label="Close">×</button><h3 id="shT"></h3><p id="shA"></p><p id="shB"></p><div id="shC" class="shc"></div><p class="note">Percentiles: 100 = best on that side, on the scale set above the radars. Where the attack's shape reaches past the defense's, the attack has the edge.</p></div>
 <script>
 fetch("/data/nhl.json?v=__VER__").then(r=>r.json()).then(DATA=>{window.__NHL__=DATA;
@@ -639,24 +639,45 @@ const intent=s=>`https://x.com/intent/post?text=${encodeURIComponent(s.text+" vi
 const closeMenu=()=>{smodal.hidden=true;document.body.style.overflow="";document.querySelectorAll(".shr").forEach(b=>b.setAttribute("aria-expanded","false"));if(lastBtn)lastBtn.focus()};
 document.querySelectorAll(".shr").forEach(btn=>btn.addEventListener("click",async e=>{
   e.stopPropagation();lastBtn=btn;shareI=btn.dataset.i;smsg.textContent="";
-  await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);const info=shareInfo(shareI),cv=info.mm?mmCard():info.lk?lkCard():info.card?cardImg(info.card):shareCard(info.att,info.def);
-  const blobP=new Promise(r=>cv.toBlob(r,"image/png"));CUR={info,cv,blobP};
-  smImg.src=cv.toDataURL("image/png");smImg.alt=info.text;smT.textContent=info.mm?"Share top 5":info.lk?"Share top 10":info.card?"Share this card":"Share this radar";
-  let can=false;try{const f=new File([await blobP],info.file,{type:"image/png"});can=!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(_){}
+  await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);const pair=shareI==="1"||shareI==="2";smImg.hidden=pair;smPair.hidden=!pair;
+  const canCopy=!!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);let can=false;
+  if(pair){const P=["1","2"].map(k=>{const inf=shareInfo(k),c=shareCard(inf.att,inf.def);return{info:inf,cv:c,blobP:new Promise(r=>c.toBlob(r,"image/png"))}});
+    CUR={info:{...P[0].info,text:`${NAMES[A]} at ${NAMES[B]}: both matchup radars`},pair:P,cv:P[0].cv,blobP:P[0].blobP};
+    smPair.innerHTML="";P.forEach((p,i)=>{const fg=document.createElement("figure"),im=new Image();im.src=p.cv.toDataURL("image/png");im.alt=p.info.text;fg.appendChild(im);
+      if(canCopy){const b=document.createElement("button");b.type="button";b.dataset.copy=i;b.textContent=`Copy radar ${i+1}`;fg.appendChild(b)}smPair.appendChild(fg)});
+    smT.textContent="Share both radars";
+    try{const fs=await Promise.all(P.map(async p=>new File([await p.blobP],p.info.file,{type:"image/png"})));can=!!(navigator.canShare&&navigator.canShare({files:fs}))}catch(_){}
+  }else{const info=shareInfo(shareI),cv=info.mm?mmCard():info.lk?lkCard():info.card?cardImg(info.card):shareCard(info.att,info.def);
+    const blobP=new Promise(r=>cv.toBlob(r,"image/png"));CUR={info,cv,blobP};
+    smImg.src=cv.toDataURL("image/png");smImg.alt=info.text;smT.textContent=info.mm?"Share top 5":info.lk?"Share top 10":info.card?"Share this card":"Share this radar";
+    try{const f=new File([await blobP],info.file,{type:"image/png"});can=!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(_){}}
+  smodal.querySelector('[data-act="native"]').textContent=pair?"Share both…":"Share image…";
+  smodal.querySelector(".xl").textContent=pair?"Copy radar 1 & open X":"Copy image & post on X";
+  smodal.querySelector(".sl").textContent=pair?"Save both":"Save image";
   smodal.querySelector('[data-act="native"]').hidden=!can;
-  smodal.querySelector('[data-act="copyimg"]').hidden=!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);
+  smodal.querySelector('[data-act="copyimg"]').hidden=pair||!canCopy;
   smodal.querySelector('[data-act="xpost"]').classList.toggle("pri",!can);
   smodal.hidden=false;document.body.style.overflow="hidden";btn.setAttribute("aria-expanded","true");
   smodal.querySelector(".sacts button:not([hidden])").focus()}));
-const copyImg=async()=>{try{await navigator.clipboard.write([new ClipboardItem({"image/png":CUR.blobP})]);return true}catch(_){return false}};
+const copyImg=async(bp=CUR.blobP)=>{try{await navigator.clipboard.write([new ClipboardItem({"image/png":bp})]);return true}catch(_){return false}};
+const smPair=document.getElementById("smPair");
+smPair.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b||!CUR||!CUR.pair)return;const i=+b.dataset.copy,ok=await copyImg(CUR.pair[i].blobP);
+  smPair.querySelectorAll("[data-copy]").forEach(x=>x.classList.remove("pri"));
+  smsg.innerHTML=ok?`<b>Radar ${i+1} copied.</b> Press <b>${KEY}</b> in your X post to add it.${i===0?" Then copy radar 2 and paste it into the same post.":""}`:"Couldn't copy in this browser. Use Save both and attach the two images in X.";
+  b.textContent=ok?`Copied radar ${i+1} ✓`:b.textContent;setTimeout(()=>b.textContent=`Copy radar ${i+1}`,2200)});
 smodal.addEventListener("click",async e=>{
   if(e.target===smodal||e.target.closest(".sx")){closeMenu();return}
   const b=e.target.closest(".sacts button");if(!b||!CUR)return;const s=CUR.info,act=b.dataset.act;
   if(act==="xpost"){const ok=await copyImg();const w=window.open(intent(s),"_blank");if(w)try{w.opener=null}catch(_){}
+    if(CUR.pair){const b2=smPair.querySelector('[data-copy="1"]');if(b2&&ok)b2.classList.add("pri");
+      smsg.innerHTML=(ok?`<b>Radar 1 copied.</b> In the X post box press <b>${KEY}</b> to paste it. Then come back, click <b>Copy radar 2</b> and paste again: X shows both side by side.`:`Your browser wouldn't copy the image. Use <b>Save both</b> and attach the two images in X.`)+(w?"":` <a href="${intent(s)}" target="_blank" rel="noopener">Open X</a>`);return}
     smsg.innerHTML=(ok?`<b>Image copied.</b> In the X post box, press <b>${KEY}</b> to paste it, then post.`:`Your browser wouldn't copy the image. Use <b>Save image</b> and attach it in X.`)+(w?"":` <a href="${intent(s)}" target="_blank" rel="noopener">Open X</a>`);return}
   if(act==="copyimg"){smsg.innerHTML=(await copyImg())?`<b>Image copied.</b> Paste it anywhere with ${KEY}.`:"Couldn't copy the image in this browser. Use Save image instead.";return}
   if(act==="x"){window.open(intent(s),"_blank","noopener");return}
   if(act==="copy"){try{await navigator.clipboard.writeText(s.url);smsg.textContent="Link copied."}catch(_){smsg.textContent=s.url}return}
+  if(CUR.pair){const fs=await Promise.all(CUR.pair.map(async p=>new File([await p.blobP],p.info.file,{type:"image/png"})));
+    if(act==="native"){try{await navigator.share({files:fs,title:"Expected Gino",text:s.text+" "+s.url})}catch(_){}return}
+    if(act==="save"){fs.forEach((f,i)=>setTimeout(()=>{const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)},i*400));smsg.textContent="Both images saved. Attach them to one X post.";return}}
   const f=new File([await CUR.blobP],s.file,{type:"image/png"});
   if(act==="native"){try{await navigator.share({files:[f],title:"Expected Gino",text:s.text+" "+s.url})}catch(_){}return}
   if(act==="save"){const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=s.file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);smsg.textContent="Image saved."}});
