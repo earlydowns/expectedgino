@@ -381,7 +381,9 @@ def talent(df):
     are worth above a league-average xG shot, from two prior seasons (pipeline/talent_prior.json) plus this
     season, shrunk toward average (goalies by KG shots, shooters by KF). Backtest 2021-22 to 2025-26: adding
     both to net xG raised its correlation with rest-of-season points by ~0.03 at every point of the season,
-    and lifted 'underrated team with the better xG' games from 55.9% to 60.7% wins."""
+    and was thought to lift 'underrated team with the better xG' games from 55.9% to 60.7% wins. That tracker figure
+    could not be reproduced: the leak-free rebuild (scripts/research/blend_backtest.py) gives 59.2% with talent and
+    59.9% without it, so for the tracker the adjustment is roughly neutral."""
     P = load_talent_prior(); KG, KF = P["KG"], P["KF"]
     ne = df[df.ev.isin(UNB) & (df.opp_g == 1)]
     def est(col, prior, K, sign):

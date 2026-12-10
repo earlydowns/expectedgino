@@ -7,10 +7,11 @@ goalie only. Bottom third of the league = underrated, top third = overrated.
 
 Everything is talent-adjusted (compute.talent: shooter and goalie track records added to xG).
 Only games where the underrated team also has the better talent-adjusted xG differential per game are logged
-(backtest 2021-22 to 2025-26: it won 60.7% of 572 games). Tiers:
-  Tier 1: underrated team at home with an edge >= 0.78 per game   (backtest 78.9% of 71)
-  Tier 2: underrated team at home, smaller edge                    (62.3% of 215)
-  Tier 3: underrated team on the road                              (54.9% of 286)
+(backtest 2021-22 to 2025-26, scripts/research/blend_backtest.py, each season's talent prior built only from
+its two prior seasons: it won 59.2% of 728 games). Tiers:
+  Tier 1: underrated team at home with an edge >= 0.78 per game   (backtest 74.7% of 83)
+  Tier 2: underrated team at home, smaller edge                    (62.7% of 276)
+  Tier 3: underrated team on the road                              (53.1% of 369)
 Every row tracks the underrated side: 1-unit moneyline bet and 1-unit puck-line bet at the logged prices.
 """
 import csv, json, os, datetime as dt
@@ -124,7 +125,7 @@ if __name__ == "__main__":
     if os.path.exists(tmp): os.remove(tmp)
     rows = run(df, games, odds, tmp); os.remove(tmp)
     num = lambda v: None if v in (None, "") else float(v)
-    BACKTEST = {"1": 78.9, "2": 62.3, "3": 54.9}   # underrated-side win % by tier, talent-adjusted, 2021-22 to 2025-26
+    BACKTEST = {"1": 74.7, "2": 62.7, "3": 53.1}   # underrated-side win % by tier, talent-adjusted, 2021-22 to 2025-26 (blend_backtest.py)
     imp = lambda ml: None if ml is None else (100 / (ml + 100) if ml > 0 else -ml / (-ml + 100))
     def call(r):
         """Fair (no-vig) implied win % from both moneylines vs the tier's backtest win %. Play if the backtest beats it by 3+ points."""
