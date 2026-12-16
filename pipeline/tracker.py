@@ -46,6 +46,41 @@ def _rates(df, before):
         out[t] = dict(net=((o.g[t] - o.x[t]) + (a.x[t] - a.g[t])) / n - F_ - G_, xgd=(o.x[t] - a.x[t]) / n + F_ + G_)
     return out
 
+# Pre-game win probability (scripts/research/winprob_model.py, "Team xG + back-to-backs", fit on 5,720 games
+# 2021-22 to 2025-26): logit = a + b * (home adj. xG diff/gm - away adj. xG diff/gm) + c * home B2B + d * away B2B
+WP = dict(a=0.1237, b=0.7395, c=-0.3366, d=0.3419)
+
+def winprob(df, games_sched, odds, start="2026-12-02"):
+    """Model vs market for every game with a saved pre-game DraftKings line: model home win %, the line's no-vig
+    home win %, and the result. Ratings use only games before the game's date, so old rows are made the same way
+    as new ones."""
+    sched = {g["id"]: g for g in games_sched}
+    played = {}
+    for g in games_sched:
+        for t in (g["away"], g["home"]): played.setdefault(t, set()).add(g["date"])
+    cache, rows = {}, []
+    for gid, snap in odds.items():
+        g = sched.get(int(gid))
+        if not g or g["date"] < start: continue
+        ln = compute.line(snap) or {}
+        if "aml" not in ln or "hml" not in ln: continue
+        if g["date"] not in cache: cache[g["date"]] = _rates(df, g["date"])
+        R = cache[g["date"]]; a, h = g["away"], g["home"]
+        if a not in R or h not in R: continue
+        prev = (dt.date.fromisoformat(g["date"]) - dt.timedelta(days=1)).isoformat()
+        hb, ab = int(prev in played.get(h, ())), int(prev in played.get(a, ()))
+        z = WP["a"] + WP["b"] * (R[h]["xgd"] - R[a]["xgd"]) + WP["c"] * hb + WP["d"] * ab
+        model = 100 / (1 + np.exp(-z))
+        imp = lambda ml: 100 / (ml + 100) if ml > 0 else -ml / (-ml + 100)
+        ia, ih = imp(ln["aml"]), imp(ln["hml"]); market = 100 * ih / (ia + ih)
+        fin = g["state"] in ("OFF", "FINAL") and g.get("as") is not None
+        rows.append(dict(date=g["date"], game=f"{a} at {h}", away=a, home=h, model=round(model, 1), market=round(market, 1),
+                         diff=round(model - market, 1), aml=ln["aml"], hml=ln["hml"], home_b2b=bool(hb), away_b2b=bool(ab),
+                         home_xgd=round(R[h]["xgd"], 2), away_xgd=round(R[a]["xgd"], 2), line_asof=ln.get("asof"),
+                         status="final" if fin else "open", home_won=(g["hs"] > g["as"]) if fin else None,
+                         score=(f"{g['as']}-{g['hs']}" + ("" if (g.get("lpt") or "REG") == "REG" else " " + g["lpt"])) if fin else None))
+    return sorted(rows, key=lambda r: (r["date"], r["game"]))
+
 def _line(snap):
     ln = compute.line(snap) or {}
     return ln
@@ -151,3 +186,17 @@ if __name__ == "__main__":
             dict(label="Built", value=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"))]
     json.dump(dict(rows=clean, meta=meta), open(out, "w"))
     print(f"wrote {out}: {len(clean)} rows")
+    # win probability vs the market, written beside it (…/winprob.json)
+    wp = winprob(df, games, odds); wout = os.path.join(os.path.dirname(os.path.abspath(out)), "winprob.json")
+    wmeta = [dict(label="Model", value=f"Home win % = 1 / (1 + e^-({WP['a']} + {WP['b']} x adj. xG diff gap + ({WP['c']}) x home back-to-back + {WP['d']} x away back-to-back)); "
+                  "fit on 5,720 games 2021-22 to 2025-26 (scripts/research/winprob_model.py)"),
+             dict(label="Market", value="DraftKings moneylines via the NHL partner feed, last pre-game snapshot, margin removed"),
+             dict(label="Built", value=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"))]
+    json.dump(dict(rows=wp, meta=wmeta), open(wout, "w"))
+    done = [r for r in wp if r["status"] == "final"]
+    if done:
+        y = np.array([r["home_won"] for r in done], float)
+        for k in ("model", "market"):
+            p = np.clip(np.array([r[k] for r in done]) / 100, 1e-6, 1 - 1e-6)
+            print(f"  {k}: log loss {-(y * np.log(p) + (1 - y) * np.log(1 - p)).mean():.4f}, Brier {((p - y) ** 2).mean():.4f}, picks right {100 * ((p > .5) == y).mean():.1f}%")
+    print(f"wrote {wout}: {len(wp)} games, {len(done)} settled")
