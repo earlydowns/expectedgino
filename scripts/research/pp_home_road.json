@@ -1,0 +1,68 @@
+{
+ "league": {
+  "20212022": {
+   "home_rate": 6.53,
+   "road_rate": 6.07,
+   "home_pp_min_pg": 5.19,
+   "road_pp_min_pg": 4.74
+  },
+  "20222023": {
+   "home_rate": 6.88,
+   "road_rate": 6.6,
+   "home_pp_min_pg": 5.4,
+   "road_pp_min_pg": 5.09
+  },
+  "20232024": {
+   "home_rate": 7.15,
+   "road_rate": 6.51,
+   "home_pp_min_pg": 5.23,
+   "road_pp_min_pg": 5.07
+  },
+  "20242025": {
+   "home_rate": 7.05,
+   "road_rate": 6.68,
+   "home_pp_min_pg": 4.86,
+   "road_pp_min_pg": 4.44
+  },
+  "20252026": {
+   "home_rate": 7.52,
+   "road_rate": 7.48,
+   "home_pp_min_pg": 5.1,
+   "road_pp_min_pg": 4.74
+  }
+ },
+ "pp_minutes_per_venue_full_season": {
+  "mean": 204.5,
+  "min": 148.3,
+  "max": 284.2
+ },
+ "split_half_r_gap": 0.027,
+ "split_half_r_overall_pp_rate": 0.714,
+ "gap_sd_observed": 0.94,
+ "gap_sd_pure_noise": 0.9,
+ "gap_abs_p90_observed": 1.74,
+ "checkpoint_gap_to_rest": {
+  "10": {
+   "r": -0.161,
+   "sd_early": 2.87
+  },
+  "20": {
+   "r": -0.052,
+   "sd_early": 1.81
+  },
+  "30": {
+   "r": 0.002,
+   "sd_early": 1.49
+  },
+  "41": {
+   "r": 0.11,
+   "sd_early": 1.25
+  }
+ },
+ "year_to_year_r": [
+  0.246,
+  0.154,
+  0.018,
+  0.207
+ ]
+}
