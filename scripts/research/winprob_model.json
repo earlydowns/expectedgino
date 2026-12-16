@@ -1,0 +1,326 @@
+{
+ "games": 5720,
+ "projected_starter_right": 64.9,
+ "b2b_share": 16.0,
+ "win_when": {
+  "home_b2b_only": 44.1,
+  "away_b2b_only": 59.9,
+  "neither": 53.0
+ },
+ "models": {
+  "Team xG only": {
+   "logloss": 0.6627,
+   "brier": 0.2352,
+   "accuracy": 59.1,
+   "coef": [
+    0.159,
+    0.7317
+   ]
+  },
+  "Team xG + back-to-backs": {
+   "logloss": 0.6604,
+   "brier": 0.2341,
+   "accuracy": 59.6,
+   "coef": [
+    0.1237,
+    0.7395,
+    -0.3366,
+    0.3419
+   ]
+  },
+  "Team xG + rest days": {
+   "logloss": 0.6606,
+   "brier": 0.2342,
+   "accuracy": 59.6,
+   "coef": [
+    0.1341,
+    0.7382,
+    0.1401
+   ]
+  },
+  "Projected starter + back-to-backs": {
+   "logloss": 0.66,
+   "brier": 0.2339,
+   "accuracy": 59.8,
+   "coef": [
+    0.1237,
+    0.7322,
+    -0.3043,
+    0.3058
+   ]
+  },
+  "Actual starter + back-to-backs (known goalies)": {
+   "logloss": 0.6602,
+   "brier": 0.234,
+   "accuracy": 59.7,
+   "coef": [
+    0.119,
+    0.7361,
+    -0.3123,
+    0.3144
+   ]
+  }
+ },
+ "calibration": {
+  "Team xG only": [
+   {
+    "pred": 32.5,
+    "actual": 33.0,
+    "n": 572
+   },
+   {
+    "pred": 41.3,
+    "actual": 41.8,
+    "n": 572
+   },
+   {
+    "pred": 45.8,
+    "actual": 49.3,
+    "n": 572
+   },
+   {
+    "pred": 49.3,
+    "actual": 46.2,
+    "n": 572
+   },
+   {
+    "pred": 52.3,
+    "actual": 50.5,
+    "n": 572
+   },
+   {
+    "pred": 55.4,
+    "actual": 52.6,
+    "n": 572
+   },
+   {
+    "pred": 58.4,
+    "actual": 60.0,
+    "n": 572
+   },
+   {
+    "pred": 61.8,
+    "actual": 61.7,
+    "n": 572
+   },
+   {
+    "pred": 65.9,
+    "actual": 67.7,
+    "n": 572
+   },
+   {
+    "pred": 73.7,
+    "actual": 73.6,
+    "n": 572
+   }
+  ],
+  "Team xG + back-to-backs": [
+   {
+    "pred": 31.6,
+    "actual": 32.7,
+    "n": 572
+   },
+   {
+    "pred": 40.6,
+    "actual": 40.7,
+    "n": 572
+   },
+   {
+    "pred": 45.3,
+    "actual": 48.3,
+    "n": 572
+   },
+   {
+    "pred": 49.0,
+    "actual": 47.7,
+    "n": 572
+   },
+   {
+    "pred": 52.2,
+    "actual": 50.2,
+    "n": 572
+   },
+   {
+    "pred": 55.4,
+    "actual": 54.7,
+    "n": 572
+   },
+   {
+    "pred": 58.7,
+    "actual": 57.7,
+    "n": 572
+   },
+   {
+    "pred": 62.3,
+    "actual": 61.7,
+    "n": 572
+   },
+   {
+    "pred": 66.5,
+    "actual": 66.6,
+    "n": 572
+   },
+   {
+    "pred": 74.6,
+    "actual": 76.0,
+    "n": 572
+   }
+  ],
+  "Team xG + rest days": [
+   {
+    "pred": 31.8,
+    "actual": 32.9,
+    "n": 572
+   },
+   {
+    "pred": 40.9,
+    "actual": 39.2,
+    "n": 572
+   },
+   {
+    "pred": 45.4,
+    "actual": 50.0,
+    "n": 572
+   },
+   {
+    "pred": 49.0,
+    "actual": 48.1,
+    "n": 572
+   },
+   {
+    "pred": 52.3,
+    "actual": 49.5,
+    "n": 572
+   },
+   {
+    "pred": 55.3,
+    "actual": 54.7,
+    "n": 572
+   },
+   {
+    "pred": 58.6,
+    "actual": 58.0,
+    "n": 572
+   },
+   {
+    "pred": 62.2,
+    "actual": 62.4,
+    "n": 572
+   },
+   {
+    "pred": 66.5,
+    "actual": 65.9,
+    "n": 572
+   },
+   {
+    "pred": 74.5,
+    "actual": 75.7,
+    "n": 572
+   }
+  ],
+  "Projected starter + back-to-backs": [
+   {
+    "pred": 31.5,
+    "actual": 32.2,
+    "n": 572
+   },
+   {
+    "pred": 40.5,
+    "actual": 41.3,
+    "n": 572
+   },
+   {
+    "pred": 45.2,
+    "actual": 47.0,
+    "n": 572
+   },
+   {
+    "pred": 48.9,
+    "actual": 48.1,
+    "n": 572
+   },
+   {
+    "pred": 52.2,
+    "actual": 51.0,
+    "n": 572
+   },
+   {
+    "pred": 55.5,
+    "actual": 52.1,
+    "n": 572
+   },
+   {
+    "pred": 58.9,
+    "actual": 60.1,
+    "n": 572
+   },
+   {
+    "pred": 62.4,
+    "actual": 61.2,
+    "n": 572
+   },
+   {
+    "pred": 66.7,
+    "actual": 67.1,
+    "n": 572
+   },
+   {
+    "pred": 74.7,
+    "actual": 76.2,
+    "n": 572
+   }
+  ],
+  "Actual starter + back-to-backs (known goalies)": [
+   {
+    "pred": 31.5,
+    "actual": 31.5,
+    "n": 572
+   },
+   {
+    "pred": 40.6,
+    "actual": 42.3,
+    "n": 572
+   },
+   {
+    "pred": 45.2,
+    "actual": 46.5,
+    "n": 572
+   },
+   {
+    "pred": 49.0,
+    "actual": 49.7,
+    "n": 572
+   },
+   {
+    "pred": 52.2,
+    "actual": 49.7,
+    "n": 572
+   },
+   {
+    "pred": 55.4,
+    "actual": 53.1,
+    "n": 572
+   },
+   {
+    "pred": 58.7,
+    "actual": 59.1,
+    "n": 572
+   },
+   {
+    "pred": 62.3,
+    "actual": 61.5,
+    "n": 572
+   },
+   {
+    "pred": 66.8,
+    "actual": 65.9,
+    "n": 572
+   },
+   {
+    "pred": 74.6,
+    "actual": 77.1,
+    "n": 572
+   }
+  ]
+ }
+}
