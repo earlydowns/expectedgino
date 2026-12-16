@@ -1,0 +1,62 @@
+{
+ "games": 5669,
+ "results": {
+  "Home ice only": {
+   "logloss": 0.6909,
+   "brier": 0.2489,
+   "pick_accuracy": 53.6
+  },
+  "5v5 xG share": {
+   "logloss": 0.6667,
+   "brier": 0.2371,
+   "pick_accuracy": 59.2
+  },
+  "Goal differential": {
+   "logloss": 0.6708,
+   "brier": 0.239,
+   "pick_accuracy": 58.7
+  },
+  "xG differential (all situations, talent-adjusted)": {
+   "logloss": 0.6624,
+   "brier": 0.235,
+   "pick_accuracy": 59.2
+  },
+  "5v5 xG share + goal differential": {
+   "logloss": 0.6649,
+   "brier": 0.2362,
+   "pick_accuracy": 59.2
+  },
+  "xG diff + goal diff": {
+   "logloss": 0.6624,
+   "brier": 0.235,
+   "pick_accuracy": 59.6
+  }
+ },
+ "coefficients": {
+  "Home ice only": [
+   0.1445
+  ],
+  "5v5 xG share": [
+   0.1554,
+   0.0854
+  ],
+  "Goal differential": [
+   0.1541,
+   0.4819
+  ],
+  "xG differential (all situations, talent-adjusted)": [
+   0.1574,
+   0.7365
+  ],
+  "5v5 xG share + goal differential": [
+   0.1566,
+   0.0606,
+   0.2198
+  ],
+  "xG diff + goal diff": [
+   0.1577,
+   0.6373,
+   0.1023
+  ]
+ }
+}

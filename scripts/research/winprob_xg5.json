@@ -1,0 +1,116 @@
+{
+ "games": 6560,
+ "in_game": [
+  {
+   "range": "0-30%",
+   "games": 420,
+   "win": 30.2
+  },
+  {
+   "range": "30-35%",
+   "games": 699,
+   "win": 32.8
+  },
+  {
+   "range": "35-40%",
+   "games": 1297,
+   "win": 37.5
+  },
+  {
+   "range": "40-45%",
+   "games": 1874,
+   "win": 41.3
+  },
+  {
+   "range": "45-50%",
+   "games": 2270,
+   "win": 48.9
+  },
+  {
+   "range": "50-55%",
+   "games": 2270,
+   "win": 51.1
+  },
+  {
+   "range": "55-60%",
+   "games": 1874,
+   "win": 58.7
+  },
+  {
+   "range": "60-65%",
+   "games": 1297,
+   "win": 62.5
+  },
+  {
+   "range": "65-70%",
+   "games": 699,
+   "win": 67.2
+  },
+  {
+   "range": "70-100%",
+   "games": 420,
+   "win": 69.8
+  }
+ ],
+ "in_game_won_xg_battle": 58.5,
+ "pre_game_home_win_by_share_diff": [
+  {
+   "diff": "-100 to -8",
+   "games": 395,
+   "home_win": 31.6
+  },
+  {
+   "diff": "-8 to -5",
+   "games": 628,
+   "home_win": 42.7
+  },
+  {
+   "diff": "-5 to -3",
+   "games": 633,
+   "home_win": 45.2
+  },
+  {
+   "diff": "-3 to -1",
+   "games": 837,
+   "home_win": 50.5
+  },
+  {
+   "diff": "-1 to +1",
+   "games": 807,
+   "home_win": 52.2
+  },
+  {
+   "diff": "+1 to +3",
+   "games": 781,
+   "home_win": 56.5
+  },
+  {
+   "diff": "+3 to +5",
+   "games": 653,
+   "home_win": 63.9
+  },
+  {
+   "diff": "+5 to +8",
+   "games": 596,
+   "home_win": 65.9
+  },
+  {
+   "diff": "+8 to +100",
+   "games": 390,
+   "home_win": 75.4
+  }
+ ],
+ "pre_game_logistic": {
+  "intercept": 0.1573,
+  "per_point": 0.085,
+  "examples": {
+   "-10": 33.3,
+   "-5": 43.3,
+   "+0": 53.9,
+   "+5": 64.2,
+   "+10": 73.2
+  }
+ },
+ "pre_game_games": 5720,
+ "home_win_overall": 53.7
+}
