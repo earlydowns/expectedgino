@@ -328,6 +328,9 @@ def build(SITE, tpl, data, NAMES, preview_slugs):
     def write(path, title, desc, body, canon, extra=""):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         open(path, "w").write(shell(head, title, desc, "t" if canon.startswith("/teams") else "g", body, canon, extra))
+    keep = ("d", "opp", "home", "res", "x5", "xf", "xa", "gf", "ga", "sa", "hdf", "hda", "pp", "url")
+    json.dump(dict(lg=league_avgs(box), teams={t: [{k: r[k] for k in keep} for r in trend_data(t, box)] for t in data["teams"]}),
+              open(os.path.join(SITE, "data", "trends.json"), "w"), separators=(",", ":"))
     write(os.path.join(SITE, "teams", "index.html"), *teams_index(data, NAMES, recs, season_label), "/teams/", SORT_JS)
     for t in data["teams"]:
         write(os.path.join(SITE, "teams", t.lower(), "index.html"), *team_page(t, data, NAMES, box, recs, preview_slugs, season_label), f"/teams/{t.lower()}/", TREND_CSS + TREND_JS)
