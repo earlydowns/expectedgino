@@ -182,6 +182,7 @@ def team_page(t, D, NAMES, box, recs, preview_slugs, season_label):
             f'<h2>Attack and defense, with NHL rank</h2>'
             f'<div class="tbl"><table><thead><tr><th>Stat</th><th>Attack</th><th>Defense</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
             f'<p class="note">Rank 1st = best on that side (for defense, fewest allowed; for goals vs expected, most goals saved). Green is the top two-fifths of the league, red the bottom two-fifths.</p>'
+            + trend_block(t, box, NAMES) +
             f'<h2>Schedule and results</h2>'
             f'<div class="tbl"><table><thead><tr><th>Date</th><th class="l">Opponent</th><th>Result</th><th>xG</th><th>5v5 xG share</th><th>Deserve to win</th><th></th></tr></thead><tbody>{"".join(sched)}</tbody></table></div>'
             f'<p class="note">xG is all situations with a goalie in net (for–against). Deserve to win: how often {E(name)} win if every unblocked shot in the game is replayed with its expected-goal chance; a tie splits evenly.</p>')
@@ -329,9 +330,112 @@ def build(SITE, tpl, data, NAMES, preview_slugs):
         open(path, "w").write(shell(head, title, desc, "t" if canon.startswith("/teams") else "g", body, canon, extra))
     write(os.path.join(SITE, "teams", "index.html"), *teams_index(data, NAMES, recs, season_label), "/teams/", SORT_JS)
     for t in data["teams"]:
-        write(os.path.join(SITE, "teams", t.lower(), "index.html"), *team_page(t, data, NAMES, box, recs, preview_slugs, season_label), f"/teams/{t.lower()}/")
+        write(os.path.join(SITE, "teams", t.lower(), "index.html"), *team_page(t, data, NAMES, box, recs, preview_slugs, season_label), f"/teams/{t.lower()}/", TREND_CSS + TREND_JS)
     for g in box:
         sl = slug(g["date"], g["away"], g["home"])
         if sl in preview_slugs: continue
         write(os.path.join(SITE, "games", sl, "index.html"), *box_page(g, NAMES), f"/games/{sl}/"); n += 1
     return len(data["teams"]), n
+
+
+TREND_STATS = [  # key, label, unit, decimals, higher is good for the team?, series (rolling lines)
+    ("x5", "5v5 xG share", "%", 1, True), ("xf", "Expected goals for", "per game", 2, True), ("xa", "Expected goals against", "per game", 2, False),
+    ("gfx", "Goals for vs expected", "per game", 2, True), ("gax", "Goals against vs expected", "per game", 2, False),
+    ("sa", "Shot attempt share", "%", 1, True), ("hd", "High-danger chances", "for / against", 1, True), ("pp", "Power-play xG", "per game", 2, True)]
+
+
+def trend_data(t, box):
+    """One row per finished game for team t: the values the trend chart plots."""
+    rows = []
+    for g in box:
+        if t not in (g["away"], g["home"]): continue
+        k, o = ("h", "a") if g["home"] == t else ("a", "h")
+        gf, ga = (g["score"][1], g["score"][0]) if k == "h" else (g["score"][0], g["score"][1])
+        if g["lpt"] == "SO": gf, ga = (gf - 1, ga) if gf > ga else (gf, ga - 1)   # shootout winner isn't a goal here
+        en = sum(1 for q in g["goals"] if q["st"] == "EN" and q["s"] == (1 if k == "h" else 0))
+        ena = sum(1 for q in g["goals"] if q["st"] == "EN" and q["s"] == (0 if k == "h" else 1))
+        a, b = g[k], g[o]
+        rows.append(dict(d=g["date"], opp=g["away"] if k == "h" else g["home"], home=k == "h", res=("W" if g["score"][1 if k == "h" else 0] > g["score"][0 if k == "h" else 1] else "L") + ("" if g["lpt"] == "REG" else " " + g["lpt"]),
+                         x5=a["xg5pct"], xf=a["xg"], xa=b["xg"], gf=gf - en, ga=ga - ena, sa=round(100 * a["att"] / max(a["att"] + b["att"], 1), 1),
+                         hdf=a["hd"], hda=b["hd"], pp=a["ppxg"], url=f"/games/{slug(g['date'], g['away'], g['home'])}/"))
+    return rows
+
+
+def league_avgs(box):
+    n = 2 * len(box) or 1
+    s = lambda f: sum(f(g, k) for g in box for k in ("a", "h")) / n
+    return dict(x5=50.0, sa=50.0, xf=round(s(lambda g, k: g[k]["xg"]), 2), xa=round(s(lambda g, k: g[k]["xg"]), 2),
+                hd=round(s(lambda g, k: g[k]["hd"]), 2), pp=round(s(lambda g, k: g[k]["ppxg"]), 2))
+
+
+TREND_CSS = """<style>
+.trend .pick{display:inline-flex;align-items:center;gap:10px;margin:4px 0 10px;font:600 14px Barlow,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.trend .tsel{min-height:40px;padding:0 36px 0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Barlow,sans-serif;text-transform:none;letter-spacing:0;cursor:pointer}
+.trend .tc{position:relative}.trend svg{display:block;width:100%;height:auto;overflow:visible}
+.trend .ttip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;box-shadow:0 4px 14px #0003;white-space:nowrap;z-index:2}
+.trend .ttip[hidden]{display:none}
+.trend .lg{display:flex;flex-wrap:wrap;gap:16px;font-size:13.5px;color:var(--ink);margin:2px 0 6px}
+.trend .lg i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.trend .lg i.dt{width:9px;height:9px;border-radius:50%}
+.trend .lg i.rf{height:0;border-top:2px dashed var(--mute)}
+</style>"""
+
+TREND_JS = r"""<script>(()=>{
+const box=document.querySelector(".trend");if(!box)return;const D=JSON.parse(box.querySelector("script[type='application/json']").textContent);
+const svg=box.querySelector("svg"),tip=box.querySelector(".ttip"),lg=box.querySelector(".lg"),cap=box.querySelector(".tcap");
+let W=860,H=300;const L=48,R=16,T=14,B=34,NS="http://www.w3.org/2000/svg",N=10;
+const css=getComputedStyle(document.documentElement),A="var(--a)",B2="var(--b)";
+const S={x5:{lab:"5v5 xG share",unit:"%",dec:1,ser:[["x5","5v5 xG share",A]],ref:D.lg.x5,refl:"50%"},
+ xf:{lab:"Expected goals for",unit:"",dec:2,ser:[["xf","xG for",A]],ref:D.lg.xf,refl:"League avg"},
+ xa:{lab:"Expected goals against",unit:"",dec:2,ser:[["xa","xG against",B2]],ref:D.lg.xa,refl:"League avg"},
+ gfx:{lab:"Goals for vs expected",unit:"",dec:2,ser:[["gf","Goals for",A],["xf","xG for","var(--mute)"]],ref:null},
+ gax:{lab:"Goals against vs expected",unit:"",dec:2,ser:[["ga","Goals against",B2],["xa","xG against","var(--mute)"]],ref:null},
+ sa:{lab:"Shot attempt share",unit:"%",dec:1,ser:[["sa","Shot attempt share",A]],ref:D.lg.sa,refl:"50%"},
+ hd:{lab:"High-danger chances",unit:"",dec:1,ser:[["hdf","For",A],["hda","Against",B2]],ref:D.lg.hd,refl:"League avg"},
+ pp:{lab:"Power-play xG",unit:"",dec:2,ser:[["pp","PP xG",A]],ref:D.lg.pp,refl:"League avg"}};
+const G=D.games,el=(n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e};
+const roll=k=>G.map((_,i)=>{if(i<2)return null;const s=G.slice(Math.max(0,i-N+1),i+1).map(g=>g[k]).filter(v=>v!=null);return s.length?s.reduce((a,b)=>a+b,0)/s.length:null});
+let cur="x5";
+function draw(){const s=S[cur];W=Math.max(320,Math.round(box.querySelector(".tc").clientWidth||860));H=W<560?260:300;svg.replaceChildren();svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+ const rs=s.ser.map(([k])=>roll(k)),pts=s.ser[0][0];
+ const vals=[...s.ser.flatMap(([k])=>G.map(g=>g[k])),...rs.flat(),s.ref].filter(v=>v!=null);
+ let lo=Math.min(...vals),hi=Math.max(...vals);if(s.unit==="%"){lo=Math.min(lo,40);hi=Math.max(hi,60)}else lo=0;
+ const st=[.25,.5,1,2,2.5,5,10,20,25].find(x=>(hi-lo)/x<=5)||50;lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;if(s.unit==="%"){lo=Math.max(0,lo);hi=Math.min(100,hi)}
+ const X=i=>L+(W-L-R)*(G.length<2?.5:i/(G.length-1)),Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+ for(let v=lo;v<=hi+1e-9;v+=st){svg.append(el("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:"var(--grid)","stroke-width":1}));
+  const t=el("text",{x:L-8,y:Y(v)+4,"text-anchor":"end","font-size":12,fill:"var(--mute)"});t.textContent=(st<1?v.toFixed(st<.5?2:1):String(Math.round(v)))+(s.unit==="%"?"%":"");svg.append(t)}
+ const months=[];G.forEach((g,i)=>{const m=g.d.slice(0,7);if(!months.length||months[months.length-1][0]!==m)months.push([m,i])});
+ let lastX=-99,lastT=null;months.forEach(([m,i])=>{if(X(i)-lastX<44&&lastT){lastT.remove()}lastX=X(i);const t=el("text",{x:X(i),y:H-10,"font-size":12,fill:"var(--mute)","text-anchor":X(i)-L<20?"start":"middle"});lastT=t;t.textContent=new Date(m+"-15T12:00:00").toLocaleDateString("en-US",{month:"short"});svg.append(t)});
+ if(s.ref!=null)svg.append(el("line",{x1:L,x2:W-R,y1:Y(s.ref),y2:Y(s.ref),stroke:"var(--mute)","stroke-width":1.5,"stroke-dasharray":"5 4"}));
+ if(s.ser.length===1)G.forEach((g,i)=>{if(g[pts]!=null)svg.append(el("circle",{cx:X(i),cy:Y(g[pts]),r:4,fill:s.ser[0][2],"fill-opacity":.28}))});
+ s.ser.forEach(([k,,c],j)=>{let d="";rs[j].forEach((v,i)=>{if(v!=null)d+=(d?"L":"M")+X(i).toFixed(1)+","+Y(v).toFixed(1)});svg.append(el("path",{d,fill:"none",stroke:c,"stroke-width":2.5,"stroke-linejoin":"round","stroke-linecap":"round"}))});
+ const hl=el("line",{y1:T,y2:H-B,stroke:"var(--mute)","stroke-width":1,visibility:"hidden"});svg.append(hl);
+ const dots=s.ser.map(([,,c])=>{const d=el("circle",{r:5,fill:c,stroke:"var(--card)","stroke-width":2,visibility:"hidden"});svg.append(d);return d});
+ svg.append(el("rect",{x:L,y:T,width:W-L-R,height:H-T-B,fill:"transparent"}));
+ const f=v=>v==null?"–":v.toFixed(s.dec)+(s.unit==="%"?"%":"");
+ svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)*W/r.width;if(sx<L-6||sx>W-R+6){hide();return}
+  const i=Math.max(0,Math.min(G.length-1,Math.round((sx-L)/(W-L-R)*(G.length-1)))),g=G[i];hl.setAttribute("x1",X(i));hl.setAttribute("x2",X(i));hl.setAttribute("visibility","visible");
+  dots.forEach((d,j)=>{const v=rs[j][i];if(v==null){d.setAttribute("visibility","hidden");return}d.setAttribute("cx",X(i));d.setAttribute("cy",Y(v));d.setAttribute("visibility","visible")});
+  tip.replaceChildren();const b=document.createElement("b");b.textContent=`${new Date(g.d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})} ${g.home?"vs.":"at"} ${g.opp} · ${g.res}`;tip.append(b);
+  s.ser.forEach(([k,n],j)=>{const p=document.createElement("div");p.textContent=`${n}: ${f(g[k])} (${N}-game avg ${f(rs[j][i])})`;tip.append(p)});
+  tip.hidden=false;const bx=box.querySelector(".tc").getBoundingClientRect(),x=e.clientX-bx.left;tip.style.left=(x>bx.width*.55?x-tip.offsetWidth-14:x+14)+"px";tip.style.top="6px"};
+ const hide=()=>{hl.setAttribute("visibility","hidden");dots.forEach(d=>d.setAttribute("visibility","hidden"));tip.hidden=true};svg.onpointerleave=hide;
+ svg.onclick=e=>{const r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)*W/r.width,i=Math.round((sx-L)/(W-L-R)*(G.length-1));if(G[i])location.href=G[i].url};
+ lg.replaceChildren();s.ser.forEach(([,n,c])=>{const sp=document.createElement("span"),i=document.createElement("i");i.style.background=c;sp.append(i,`${n}, ${N}-game average`);lg.append(sp)});
+ if(s.ser.length===1){const sp=document.createElement("span"),i=document.createElement("i");i.className="dt";i.style.background=s.ser[0][2];i.style.opacity=.35;sp.append(i,"Single game");lg.append(sp)}
+ if(s.ref!=null){const sp=document.createElement("span"),i=document.createElement("i");i.className="rf";sp.append(i,s.refl+" "+(s.unit==="%"?"":`(${s.ref.toFixed(s.dec)})`));lg.append(sp)}
+ svg.setAttribute("aria-label",`${s.lab}, game by game with a ${N}-game rolling average`);
+}
+const sel=box.querySelector(".tsel");sel.value=cur;sel.onchange=()=>{cur=sel.value;draw()};
+draw();let rw=0;new ResizeObserver(()=>{const w=box.querySelector(".tc").clientWidth;if(Math.abs(w-rw)>8){rw=w;draw()}}).observe(box.querySelector(".tc"));})()</script>"""
+
+
+def trend_block(t, box, NAMES):
+    G = trend_data(t, box)
+    if len(G) < 3: return ""
+    opts = "".join(f'<option value="{k}">{lab}</option>' for k, lab, *_ in TREND_STATS)
+    data = json.dumps(dict(games=G, lg=league_avgs(box)), separators=(",", ":")).replace("</", "<\\/")
+    return (f'<h2>Trends, game by game</h2><div class="trend"><label class="pick">Stat <select class="tsel">{opts}</select></label>'
+            f'<div class="lg"></div><div class="tc"><svg role="img"></svg><div class="ttip" hidden></div></div>'
+            f'<script type="application/json">{data}</script></div>'
+            f'<p class="note">Dots are single games; lines are {E(NAMES[t])}\'s 10-game rolling average. Point at the chart for each game, click to open its box score. xG is all situations, empty net excluded; goals exclude empty-net goals and shootouts.</p>')
