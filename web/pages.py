@@ -214,7 +214,8 @@ def teams_index(D, NAMES, recs, season_label):
     heads = '<th>Team</th><th class="sort">Record</th>' + "".join(
         f'<th class="sort"{" aria-sort=descending" if c[0] == "5v5 xG%" else ""}>{c[0]}</th>' for c in cols[1:])
     body = (f'<p class="crumbs"><a href="/">Expected Gino</a> › Teams</p><h1>NHL team advanced stats, {season_label}</h1>'
-            f'<p class="sub">Sorted by 5v5 expected goals share. Click a column to re-sort (best first); click a team for its full page and box scores.</p>'
+            + quad_block(D, NAMES, recs) +
+            f'<h2>All teams</h2><p class="sub">Sorted by 5v5 expected goals share. Click a column to re-sort (best first); click a team for its full page and box scores.</p>'
             f'<div class="tbl"><table data-sort><thead><tr>{heads}</tr></thead><tbody>{"".join(trs)}</tbody></table></div>'
             f'<p class="note">5v5 rates are per 60 minutes, score and venue adjusted. G vs xG/GP: goals for minus xG plus xG against minus goals against, per game (positive = results running ahead of the chances). Green and red shade the top and bottom two-fifths.</p>')
     return f"NHL team advanced stats {season_label} | Expected Gino", \
@@ -331,7 +332,7 @@ def build(SITE, tpl, data, NAMES, preview_slugs):
     keep = ("d", "opp", "home", "res", "x5", "xf", "xa", "gf", "ga", "sa", "hdf", "hda", "pp", "url")
     json.dump(dict(lg=league_avgs(box), teams={t: [{k: r[k] for k in keep} for r in trend_data(t, box)] for t in data["teams"]}),
               open(os.path.join(SITE, "data", "trends.json"), "w"), separators=(",", ":"))
-    write(os.path.join(SITE, "teams", "index.html"), *teams_index(data, NAMES, recs, season_label), "/teams/", SORT_JS)
+    write(os.path.join(SITE, "teams", "index.html"), *teams_index(data, NAMES, recs, season_label), "/teams/", SORT_JS + QUAD_CSS + QUAD_JS)
     for t in data["teams"]:
         write(os.path.join(SITE, "teams", t.lower(), "index.html"), *team_page(t, data, NAMES, box, recs, preview_slugs, season_label), f"/teams/{t.lower()}/", TREND_CSS + TREND_JS)
     for g in box:
@@ -442,3 +443,71 @@ def trend_block(t, box, NAMES):
             f'<div class="lg"></div><div class="tc"><svg role="img"></svg><div class="ttip" hidden></div></div>'
             f'<script type="application/json">{data}</script></div>'
             f'<p class="note">Dots are single games; lines are {E(NAMES[t])}\'s 10-game rolling average. Point at the chart for each game, click to open its box score. xG is all situations, empty net excluded; goals exclude empty-net goals and shootouts.</p>')
+
+
+QUAD_CSS = """<style>
+.quad .pick{display:inline-flex;align-items:center;gap:10px;margin:4px 0 8px;font:600 14px Barlow,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.quad .tsel{min-height:40px;padding:0 36px 0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Barlow,sans-serif;text-transform:none;letter-spacing:0;cursor:pointer}
+.quad .qc{position:relative;max-width:900px}.quad svg{display:block;width:100%;height:auto;overflow:visible}
+.quad .ttip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;box-shadow:0 4px 14px #0003;white-space:nowrap;z-index:2}
+.quad .ttip[hidden]{display:none}.quad g.tm{cursor:pointer}.quad g.tm:hover circle,.quad g.tm:focus circle{stroke:var(--ink);stroke-width:2}
+</style>"""
+
+QUAD_JS = r"""<script>(()=>{
+const box=document.querySelector(".quad");if(!box)return;const D=JSON.parse(box.querySelector("script[type='application/json']").textContent);
+const svg=box.querySelector("svg"),tip=box.querySelector(".ttip"),sel=box.querySelector(".tsel"),NS="http://www.w3.org/2000/svg";
+const el=(n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e};
+const ord=n=>n+(n%100>=11&&n%100<=13?"th":{1:"st",2:"nd",3:"rd"}[n%10]||"th");
+let RW=0;
+function draw(){
+  const m=sel.value,W=Math.max(320,Math.round(box.querySelector(".qc").clientWidth||900)),H=Math.round(Math.min(W*.72,640)),L=52,R=16,T=16,B=44,rad=W<560?11:15;RW=W;
+  const pts=D.teams.map(t=>({...t,x:m==="5"?t.f5:t.fa,y:m==="5"?t.a5:t.aa}));
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),mx=xs.reduce((a,b)=>a+b,0)/xs.length,my=ys.reduce((a,b)=>a+b,0)/ys.length;
+  const span=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))/2*1.2;
+  const x0=mx-span,x1=mx+span,y0=my-span,y1=my+span;   // same scale on both axes, centered on the league average
+  const X=v=>L+(W-L-R)*(v-x0)/(x1-x0),Y=v=>T+(H-T-B)*(v-y0)/(y1-y0);   // fewer allowed = higher
+  svg.replaceChildren();tip.hidden=true;svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const step=[.05,.1,.2,.25,.5,1].find(s=>(x1-x0)/s<=7),dec=Math.round(step*100)%10?2:1;
+  for(let v=Math.ceil(x0/step)*step;v<=x1;v+=step){svg.append(el("line",{x1:X(v),x2:X(v),y1:T,y2:H-B,stroke:"var(--grid)"}));const t=el("text",{x:X(v),y:H-B+18,"text-anchor":"middle","font-size":12,fill:"var(--mute)"});t.textContent=v.toFixed(dec);svg.append(t)}
+  for(let v=Math.ceil(y0/step)*step;v<=y1;v+=step){svg.append(el("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:"var(--grid)"}));const t=el("text",{x:L-8,y:Y(v)+4,"text-anchor":"end","font-size":12,fill:"var(--mute)"});t.textContent=v.toFixed(dec);svg.append(t)}
+  // even xG share: xG for = xG against
+  const lo=Math.max(x0,y0),hi=Math.min(x1,y1);svg.append(el("line",{x1:X(lo),y1:Y(lo),x2:X(hi),y2:Y(hi),stroke:"var(--mute)","stroke-width":1,"stroke-dasharray":"2 5",opacity:.7}));
+  svg.append(el("line",{x1:X(mx),x2:X(mx),y1:T,y2:H-B,stroke:"var(--mute)","stroke-width":1.5,"stroke-dasharray":"5 4"}));
+  svg.append(el("line",{x1:L,x2:W-R,y1:Y(my),y2:Y(my),stroke:"var(--mute)","stroke-width":1.5,"stroke-dasharray":"5 4"}));
+  const q=(x,y,a,b,txt)=>{const t=el("text",{x,y,"text-anchor":a,"font-size":W<560?11:13,"font-weight":600,fill:"var(--mute)","dominant-baseline":b});t.textContent=txt;svg.append(t)};
+  q(W-R-6,T+6,"end","hanging","Strong both ways");q(L+6,T+6,"start","hanging","Defense first");q(W-R-6,H-B-8,"end","auto","Offense first");q(L+6,H-B-8,"start","auto","Struggling both ways");
+  const ax=(x,y,txt,rot)=>{const t=el("text",{x,y,"text-anchor":"middle","font-size":12.5,fill:"var(--ink)","font-weight":600});if(rot)t.setAttribute("transform",`rotate(-90 ${x} ${y})`);t.textContent=txt;svg.append(t)};
+  ax((L+W-R)/2,H-6,(m==="5"?"5v5 xG created per 60":"xG created per game")+" →");ax(14,(T+H-B)/2,(m==="5"?"5v5 xG allowed per 60":"xG allowed per game")+" (fewer = higher) →",true);
+  // place labels, nudging overlaps apart
+  const P=pts.map(p=>({p,cx:X(p.x),cy:Y(p.y),x:X(p.x),y:Y(p.y)}));
+  for(let it=0;it<120;it++){let moved=false;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,need=rad*2+1;
+    if(d<need){const s=(need-d)/2,ux=dx/d,uy=dy/d;a.x-=ux*s;a.y-=uy*s;b.x+=ux*s;b.y+=uy*s;moved=true}}
+    P.forEach(a=>{a.x+=(a.cx-a.x)*.05;a.y+=(a.cy-a.y)*.05;a.x=Math.min(W-R-rad,Math.max(L+rad,a.x));a.y=Math.min(H-B-rad,Math.max(T+rad,a.y))});if(!moved)break}
+  P.forEach(a=>{if(Math.hypot(a.x-a.cx,a.y-a.cy)>3)svg.append(el("line",{x1:a.cx,y1:a.cy,x2:a.x,y2:a.y,stroke:"var(--mute)","stroke-width":1}))});
+  P.forEach(a=>{const g=el("g",{class:"tm",tabindex:0,role:"link","aria-label":`${a.p.name}: ${a.p.x.toFixed(2)} created, ${a.p.y.toFixed(2)} allowed`});
+    const good=(a.p.x-mx)-(a.p.y-my),c=good>0?"var(--a)":"var(--b)";
+    g.append(el("circle",{cx:a.x,cy:a.y,r:rad,fill:"var(--card)",stroke:c,"stroke-width":2.5}));
+    const t=el("text",{x:a.x,y:a.y+.5,"text-anchor":"middle","dominant-baseline":"middle","font-size":W<560?8.5:10.5,"font-weight":700,fill:"var(--ink)"});t.textContent=a.p.t;g.append(t);
+    const show=e=>{tip.replaceChildren();const b=document.createElement("b");b.textContent=a.p.name;tip.append(b);
+      const r1=document.createElement("div");r1.textContent=`Created: ${a.p.x.toFixed(2)} (${ord(m==="5"?a.p.rf5:a.p.rfa)})`;const r2=document.createElement("div");r2.textContent=`Allowed: ${a.p.y.toFixed(2)} (${ord(m==="5"?a.p.ra5:a.p.raa)})`;
+      const r3=document.createElement("div");r3.textContent=`5v5 xG share: ${a.p.sh.toFixed(1)}% · Record ${a.p.rec}`;tip.append(r1,r2,r3);tip.hidden=false;
+      const bx=box.querySelector(".qc").getBoundingClientRect(),sx=a.x*bx.width/W,sy=a.y*bx.height/H;tip.style.left=(sx>bx.width*.6?sx-tip.offsetWidth-rad-8:sx+rad+8)+"px";tip.style.top=Math.max(0,sy-30)+"px"};
+    g.onpointerenter=show;g.onfocus=show;g.onpointerleave=()=>tip.hidden=true;g.onblur=()=>tip.hidden=true;
+    g.onclick=()=>location.href=a.p.url;g.onkeydown=e=>{if(e.key==="Enter")location.href=a.p.url};svg.append(g)});
+  svg.setAttribute("aria-label",`League map: every team's ${m==="5"?"5v5 xG created and allowed per 60":"xG created and allowed per game"}`);
+}
+sel.onchange=draw;draw();new ResizeObserver(()=>{const w=box.querySelector(".qc").clientWidth;if(Math.abs(w-RW)>8)draw()}).observe(box.querySelector(".qc"));
+})()</script>"""
+
+
+def quad_block(D, NAMES, recs):
+    T = D["teams"]; teams = list(T)
+    f5 = {t: T[t]["o"]["qual"] for t in teams}; a5 = {t: T[t]["d"]["qual"] for t in teams}
+    fa = {t: T[t]["all"]["xf"] for t in teams}; aa = {t: T[t]["all"]["xa"] for t in teams}
+    rf5, ra5, rfa, raa = ranks(f5), ranks(a5, False), ranks(fa), ranks(aa, False)
+    rows = [dict(t=t, name=NAMES[t], f5=round(f5[t], 3), a5=round(a5[t], 3), fa=fa[t], aa=aa[t], rf5=rf5[t], ra5=ra5[t], rfa=rfa[t], raa=raa[t],
+                 sh=T[t]["axgpct"], rec=(lambda r: f"{r['w']}-{r['l']}-{r['otl']}")(recs.get(t, dict(w=0, l=0, otl=0))), url=f"/teams/{t.lower()}/") for t in teams]
+    data = json.dumps(dict(teams=rows), separators=(",", ":")).replace("</", "<\\/")
+    return (f'<h2>League map: attack vs. defense</h2><div class="quad"><label class="pick">Show <select class="tsel"><option value="5">5v5, adjusted, per 60</option><option value="a">All situations, per game</option></select></label>'
+            f'<div class="qc"><svg role="img"></svg><div class="ttip" hidden></div></div><script type="application/json">{data}</script></div>'
+            f'<p class="note">Right = creates more expected goals; up = allows fewer. Dashed lines are the league average, the dotted diagonal is an even xG share (teams above it out-chance opponents). Blue ring = better than average overall, orange = worse. Point at a team for its numbers and ranks; click for its page.</p>')
