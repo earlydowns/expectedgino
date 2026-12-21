@@ -407,6 +407,7 @@ def talent(df):
         return out
     eg = est("goalie", P["goalies"], KG, -1)      # goals saved above expected per shot faced
     ef = est("shooter", P["shooters"], KF, 1)     # goals scored above expected per shot taken
+    global TALENT_EG; TALENT_EG = eg
     gp = ne.groupby("team").game.nunique()
     gq = ne[ne.goalie.notna()].assign(e=lambda d: d.goalie.astype(int).map(eg).fillna(0)).groupby("opp").e.sum() / gp
     fq = ne[ne.shooter.notna()].assign(e=lambda d: d.shooter.astype(int).map(ef).fillna(0)).groupby("team").e.sum() / gp
@@ -451,6 +452,15 @@ def run(season, games_sched, goalie_rows, out, odds=None):
                             pg=round((gf - xf + xa - ga) / max(len(mine), 1), 2), l10=round(gf10 - xf10 + xa10 - ga10, 1),
                             gf=int(gf), xf=round(xf, 1), ga=int(ga), xa=round(xa, 1))
     gq, fq = talent(df)
+    # strength of schedule, goalies faced: the talent-adjusted rating (goals saved above expected per shot) of the
+    # goalie in net for each unblocked shot a team took, averaged, at a league-average shot volume per game.
+    # Positive = the goalies it shot at were better than average, so its goals ran tougher than its xG.
+    ne = df[df.ev.isin(UNB) & (df.opp_g == 1) & df.goalie.notna()].copy()
+    ne["e"] = ne.goalie.astype(int).map(TALENT_EG).fillna(0)
+    spg = len(ne) / max(ne.groupby("team").game.nunique().sum(), 1)
+    gk = ((ne.groupby("team").e.mean() - ne.e.mean()) * spg).to_dict()   # 0 = the average goalie faced
+    for t in T: T[t]["sos"]["gk"] = round(float(gk.get(t, 0.0)), 3)
+    for tm, v in pct({tm: T[tm]["sos"]["gk"] for tm in T}, True).items(): T[tm]["sosp"]["gk"] = v
     for t in T:
         L = T[t]["luck"]; n = max(L["gp"], 1); G_, F_ = gq.get(t, 0.0), fq.get(t, 0.0)
         L.update(fin=round(F_, 3), sav=round(G_, 3), offA=round(L["off"] - F_ * n, 1), dfnA=round(L["dfn"] - G_ * n, 1),
