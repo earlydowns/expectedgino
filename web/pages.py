@@ -130,7 +130,7 @@ STATS = [  # label, attack getter, defense getter, decimals, attack high good?, 
 ]
 
 
-def team_page(t, D, NAMES, box, recs, preview_slugs, season_label):
+def team_page(t, D, NAMES, box, recs, preview_slugs, season_label, coach=None):
     T = D["teams"]; me = T[t]; teams = list(T)
     rows = []
     for lab, fa, fd, dec, ah, dh, note in STATS:
@@ -157,6 +157,7 @@ def team_page(t, D, NAMES, box, recs, preview_slugs, season_label):
         f"Goals vs expected: {sgn(L['net'] / n)} per game ({ordinal(rn[t])}), {hot}.",
         f"Special teams: power play ranks {ordinal(ppr[t])} in xG created, penalty kill ranks {ordinal(pkr[t])} in xG allowed. Schedule so far ranks {ordinal(sos[t])} toughest.",
     ]
+    if coach: bullets.append(f'Head coach: <a href="/coaches/{coach["slug"]}/">{E(coach["name"])}</a>, since {coach["since_txt"]} ({coach["rec"]} since 2017-18).')
     # schedule: finished games from box scores, then the next games from the matchup data
     sched = []
     for g in box:
@@ -328,17 +329,26 @@ def build(SITE, tpl, data, NAMES, preview_slugs):
     recs = records(box); n = 0
     def write(path, title, desc, body, canon, extra=""):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        open(path, "w").write(shell(head, title, desc, "t" if canon.startswith("/teams") else "g", body, canon, extra))
+        open(path, "w").write(shell(head, title, desc, "t" if canon.startswith(("/teams", "/coaches")) else "g", body, canon, extra))
     keep = ("d", "opp", "home", "res", "x5", "xf", "xa", "gf", "ga", "sa", "hdf", "hda", "pp", "url")
     json.dump(dict(lg=league_avgs(box), teams={t: [{k: r[k] for k in keep} for r in trend_data(t, box)] for t in data["teams"]}),
               open(os.path.join(SITE, "data", "trends.json"), "w"), separators=(",", ":"))
     write(os.path.join(SITE, "teams", "index.html"), *teams_index(data, NAMES, recs, season_label), "/teams/", SORT_JS + QUAD_CSS + QUAD_JS)
+    d = coach_tables(os.path.join(os.path.dirname(SITE), "cache", "coach_games.csv"))
+    S = coach_summary(d, data["season"]) if d is not None else {}
+    by_team = {v["team"]: v for v in S.values() if v["team"]}
     for t in data["teams"]:
-        write(os.path.join(SITE, "teams", t.lower(), "index.html"), *team_page(t, data, NAMES, box, recs, preview_slugs, season_label), f"/teams/{t.lower()}/", TREND_CSS + TREND_JS)
+        write(os.path.join(SITE, "teams", t.lower(), "index.html"), *team_page(t, data, NAMES, box, recs, preview_slugs, season_label, by_team.get(t)), f"/teams/{t.lower()}/", TREND_CSS + TREND_JS)
     for g in box:
         sl = slug(g["date"], g["away"], g["home"])
         if sl in preview_slugs: continue
         write(os.path.join(SITE, "games", sl, "index.html"), *box_page(g, NAMES), f"/games/{sl}/"); n += 1
+    if d is not None:
+        box_slugs = {slug(g["date"], g["away"], g["home"]) for g in box}
+        write(os.path.join(SITE, "coaches", "index.html"), *coaches_index(d, S, NAMES, data["season"]), "/coaches/", SORT_JS)
+        for c in S:
+            write(os.path.join(SITE, "coaches", S[c]["slug"], "index.html"), *coach_page(c, d, S, NAMES, box_slugs), f"/coaches/{S[c]['slug']}/", TREND_CSS + TREND_JS + SORT_JS)
+        json.dump(coach_card_data(d, S, data["games"]), open(os.path.join(SITE, "data", "coaches.json"), "w"), separators=(",", ":"))
     return len(data["teams"]), n
 
 
@@ -387,7 +397,7 @@ TREND_CSS = """<style>
 TREND_JS = r"""<script>(()=>{
 const box=document.querySelector(".trend");if(!box)return;const D=JSON.parse(box.querySelector("script[type='application/json']").textContent);
 const svg=box.querySelector("svg"),tip=box.querySelector(".ttip"),lg=box.querySelector(".lg"),cap=box.querySelector(".tcap");
-let W=860,H=300;const L=48,R=16,T=14,B=34,NS="http://www.w3.org/2000/svg",N=10;
+let W=860,H=300;const L=48,R=16,T=14,B=34,NS="http://www.w3.org/2000/svg",N=D.n||10;
 const css=getComputedStyle(document.documentElement),A="var(--a)",B2="var(--b)";
 const S={x5:{lab:"5v5 xG share",unit:"%",dec:1,ser:[["x5","5v5 xG share",A]],ref:D.lg.x5,refl:"50%"},
  xf:{lab:"Expected goals for",unit:"",dec:2,ser:[["xf","xG for",A]],ref:D.lg.xf,refl:"League avg"},
@@ -408,8 +418,9 @@ function draw(){const s=S[cur];W=Math.max(320,Math.round(box.querySelector(".tc"
  const X=i=>L+(W-L-R)*(G.length<2?.5:i/(G.length-1)),Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
  for(let v=lo;v<=hi+1e-9;v+=st){svg.append(el("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:"var(--grid)","stroke-width":1}));
   const t=el("text",{x:L-8,y:Y(v)+4,"text-anchor":"end","font-size":12,fill:"var(--mute)"});t.textContent=(st<1?v.toFixed(st<.5?2:1):String(Math.round(v)))+(s.unit==="%"?"%":"");svg.append(t)}
- const months=[];G.forEach((g,i)=>{const m=g.d.slice(0,7);if(!months.length||months[months.length-1][0]!==m)months.push([m,i])});
- let lastX=-99,lastT=null;months.forEach(([m,i])=>{if(X(i)-lastX<44&&lastT){lastT.remove()}lastX=X(i);const t=el("text",{x:X(i),y:H-10,"font-size":12,fill:"var(--mute)","text-anchor":X(i)-L<20?"start":"middle"});lastT=t;t.textContent=new Date(m+"-15T12:00:00").toLocaleDateString("en-US",{month:"short"});svg.append(t)});
+ const SEA=D.axis==="season",months=[];G.forEach((g,i)=>{const m=SEA?g.s:g.d.slice(0,7);if(!months.length||months[months.length-1][0]!==m)months.push([m,i])});
+ if(SEA)months.slice(1).forEach(([,i])=>svg.append(el("line",{x1:(X(i)+X(i-1))/2,x2:(X(i)+X(i-1))/2,y1:T,y2:H-B,stroke:"var(--line)","stroke-width":1})));
+ let lastX=-99,lastT=null;months.forEach(([m,i])=>{if(X(i)-lastX<44&&lastT){lastT.remove()}lastX=X(i);const t=el("text",{x:X(i),y:H-10,"font-size":12,fill:"var(--mute)","text-anchor":X(i)-L<20?"start":"middle"});lastT=t;t.textContent=SEA?m:new Date(m+"-15T12:00:00").toLocaleDateString("en-US",{month:"short"});svg.append(t)});
  if(s.ref!=null)svg.append(el("line",{x1:L,x2:W-R,y1:Y(s.ref),y2:Y(s.ref),stroke:"var(--mute)","stroke-width":1.5,"stroke-dasharray":"5 4"}));
  if(s.ser.length===1)G.forEach((g,i)=>{if(g[pts]!=null)svg.append(el("circle",{cx:X(i),cy:Y(g[pts]),r:4,fill:s.ser[0][2],"fill-opacity":.28}))});
  s.ser.forEach(([k,,c],j)=>{let d="";rs[j].forEach((v,i)=>{if(v!=null)d+=(d?"L":"M")+X(i).toFixed(1)+","+Y(v).toFixed(1)});svg.append(el("path",{d,fill:"none",stroke:c,"stroke-width":2.5,"stroke-linejoin":"round","stroke-linecap":"round"}))});
@@ -424,7 +435,7 @@ function draw(){const s=S[cur];W=Math.max(320,Math.round(box.querySelector(".tc"
   s.ser.forEach(([k,n],j)=>{const p=document.createElement("div");p.textContent=`${n}: ${f(g[k])} (${N}-game avg ${f(rs[j][i])})`;tip.append(p)});
   tip.hidden=false;const bx=box.querySelector(".tc").getBoundingClientRect(),x=e.clientX-bx.left;tip.style.left=(x>bx.width*.55?x-tip.offsetWidth-14:x+14)+"px";tip.style.top="6px"};
  const hide=()=>{hl.setAttribute("visibility","hidden");dots.forEach(d=>d.setAttribute("visibility","hidden"));tip.hidden=true};svg.onpointerleave=hide;
- svg.onclick=e=>{const r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)*W/r.width,i=Math.round((sx-L)/(W-L-R)*(G.length-1));if(G[i])location.href=G[i].url};
+ svg.onclick=e=>{const r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)*W/r.width,i=Math.round((sx-L)/(W-L-R)*(G.length-1));if(G[i]&&G[i].url)location.href=G[i].url};
  lg.replaceChildren();s.ser.forEach(([,n,c])=>{const sp=document.createElement("span"),i=document.createElement("i");i.style.background=c;sp.append(i,`${n}, ${N}-game average`);lg.append(sp)});
  if(s.ser.length===1){const sp=document.createElement("span"),i=document.createElement("i");i.className="dt";i.style.background=s.ser[0][2];i.style.opacity=.35;sp.append(i,"Single game");lg.append(sp)}
  if(s.ref!=null){const sp=document.createElement("span"),i=document.createElement("i");i.className="rf";sp.append(i,s.refl+" "+(s.unit==="%"?"":`(${s.ref.toFixed(s.dec)})`));lg.append(sp)}
@@ -511,3 +522,146 @@ def quad_block(D, NAMES, recs):
     return (f'<h2>League map: attack vs. defense</h2><div class="quad"><label class="pick">Show <select class="tsel"><option value="5">5v5, adjusted, per 60</option><option value="a">All situations, per game</option></select></label>'
             f'<div class="qc"><svg role="img"></svg><div class="ttip" hidden></div></div><script type="application/json">{data}</script></div>'
             f'<p class="note">Right = creates more expected goals; up = allows fewer. Dashed lines are the league average, the dotted diagonal is an even xG share (teams above it out-chance opponents). Blue ring = better than average overall, orange = worse. Point at a team for its numbers and ranks; click for its page.</p>')
+
+
+
+# ---------------------------------------------------------------- coaches
+import re as _re
+
+def cslug(name):
+    import unicodedata
+    n = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return _re.sub(r"[^a-z0-9]+", "-", n.lower().replace("'", "").replace(".", "")).strip("-")
+
+
+def since_txt(v, first):
+    return "before 2017-18" if v == first else f"{nice_date(v, False)}, {v[:4]}"
+
+
+def season_lab(s):
+    s = str(int(s)); return f"{s[2:4]}-{s[6:]}"
+
+
+def coach_tables(path):
+    import pandas as pd
+    if not os.path.exists(path): return None
+    d = pd.read_csv(path).sort_values(["date", "game"])
+    d["pts"] = d.res.map({"W": 2, "OTL": 1, "L": 0})
+    return d
+
+
+def rec_str(x):
+    w, l, o = int((x.res == "W").sum()), int((x.res == "L").sum()), int((x.res == "OTL").sum())
+    return f"{w}-{l}-{o}"
+
+
+def coach_summary(d, season):
+    """Per coach: name, current team (if coaching this season), stint start, record and 5v5 xG share since 2017-18."""
+    out = {}
+    last = d[d.season == season].groupby("team").tail(1).set_index("team").coach.to_dict()   # who's behind each bench now
+    cur = {c: t for t, c in last.items()}
+    for c, x in d.groupby("coach"):
+        team = cur.get(c)
+        since = None
+        if team:   # start of the current, unbroken stint with this team
+            tg = d[d.team == team].sort_values(["date", "game"]).reset_index(drop=True)
+            k = len(tg) - 1
+            while k > 0 and tg.coach[k - 1] == c: k -= 1
+            since = tg.date[k]
+        out[c] = dict(name=c, slug=cslug(c), team=team, since=since, since_txt=since_txt(since, d[d.team == team].date.min()) if since else None, gp=len(x), rec=rec_str(x), ptspct=x.pts.sum() / (2 * len(x)),
+                      share=100 * x.xf5.sum() / (x.xf5.sum() + x.xa5.sum()), vs_exp=x.vs_exp.mean(),
+                      seasons=sorted(x.season.unique().tolist()), teams=list(dict.fromkeys(x.team.tolist())))
+    return out
+
+
+def h2h(d, a, b):
+    x = d[(d.coach == a) & (d.opp_coach == b)]
+    if x.empty: return None
+    return dict(n=len(x), rec=rec_str(x), vs=x.vs_exp.mean(), share=100 * x.xf5.sum() / (x.xf5.sum() + x.xa5.sum()), exp=x.exp5.mean(),
+                games=[dict(date=r.date, team=r.team, opp=r.opp, home=int(r.home), score=f"{r.gf}-{r.ga}" + ("" if r.lpt == "REG" else f" {r.lpt}"), res=r.res,
+                            share=r.share5, exp=r.exp5, vs=r.vs_exp) for r in x.sort_values("date", ascending=False).itertuples()])
+
+
+def coach_page(c, d, S, NAMES, box_slugs):
+    import pandas as pd
+    x = d[d.coach == c]; me = S[c]
+    # season table with league ranks among that season's coach-team stints of 20+ games
+    rows = []
+    for (s_, t), y in x.groupby(["season", "team"], sort=False):
+        sea = d[d.season == s_].groupby(["team", "coach"]).agg(xf=("xf5", "sum"), xa=("xa5", "sum"), n=("game", "size"))
+        sea = sea[sea.n >= 20]; sea["sh"] = 100 * sea.xf / (sea.xf + sea.xa); sea["fpg"] = sea.xf / sea.n; sea["apg"] = sea.xa / sea.n
+        k = (t, c); rk = lambda col, asc=False: (int(sea[col].rank(ascending=asc, method="min")[k]), len(sea)) if k in sea.index else None
+        sh = 100 * y.xf5.sum() / (y.xf5.sum() + y.xa5.sum())
+        rows.append(dict(season=s_, team=t, gp=len(y), rec=rec_str(y), pct=y.pts.sum() / (2 * len(y)), sh=sh, f=y.xf5.mean(), a=y.xa5.mean(),
+                         rsh=rk("sh"), rf=rk("fpg"), ra=rk("apg", True)))
+    def rk_cell(v, r, fmt):
+        if r is None: return f"<td>{fmt(v)}</td>"
+        return f'<td class="{tier(round((r[0] - 1) / max(r[1] - 1, 1) * 31) + 1)}">{fmt(v)}<small>{ordinal(r[0])}</small></td>'
+    trs = "".join(f'<tr><td>{season_lab(r["season"])}</td><td class="l"><a href="/teams/{r["team"].lower()}/">{E(NAMES.get(r["team"], r["team"]))}</a></td><td>{r["gp"]}</td><td>{r["rec"]}</td>'
+                  f'<td>{r["pct"]:.3f}'.replace("0.", ".", 1) + "</td>" + rk_cell(r["sh"], r["rsh"], lambda v: f"{v:.1f}%") + rk_cell(r["f"], r["rf"], lambda v: f"{v:.2f}") + rk_cell(r["a"], r["ra"], lambda v: f"{v:.2f}") + "</tr>"
+                  for r in rows)
+    # head to head
+    hh = []
+    for oc, y in x.groupby("opp_coach"):
+        if not isinstance(oc, str): continue
+        hh.append((len(y), oc, rec_str(y), y.vs_exp.mean(), y.pts.sum() / (2 * len(y))))
+    hh.sort(key=lambda r: (-r[0], r[1]))
+    hrows = "".join(f'<tr><td data-v="0" class="l"><a href="/coaches/{cslug(oc)}/">{E(oc)}</a></td><td data-v="{n}">{n}</td><td data-v="{p:.4f}">{rec}</td>'
+                    f'<td data-v="{v:.3f}" class="{"r2" if v >= 3 else "r4" if v <= -3 else ""}">{sgn(v, 1)}</td></tr>' for n, oc, rec, v, p in hh)
+    # trend data
+    G = [dict(d=r.date, s=season_lab(r.season), opp=f"{r.opp} ({r.team})", home=bool(r.home), res=r.res if r.lpt == "REG" else f"{r.res} {r.lpt}",
+              x5=r.share5, xf=round(r.xf, 3), xa=round(r.xa, 3), gf=int(r.gf), ga=int(r.ga),
+              url=(f"/games/{slug(r.date, r.opp if r.home else r.team, r.team if r.home else r.opp)}/" if slug(r.date, r.opp if r.home else r.team, r.team if r.home else r.opp) in box_slugs else ""))
+         for r in x.itertuples()]
+    lg = dict(x5=50.0, xf=round(d.xf.mean(), 2), xa=round(d.xa.mean(), 2))
+    data = json.dumps(dict(games=G, lg=lg, n=20, axis="season"), separators=(",", ":")).replace("</", "<\\/")
+    opts = "".join(f'<option value="{k}">{lab}</option>' for k, lab in (("x5", "5v5 xG share"), ("xf", "Expected goals for"), ("xa", "Expected goals against"), ("gfx", "Goals for vs expected"), ("gax", "Goals against vs expected")))
+    trend = (f'<h2>Trends, game by game</h2><div class="trend"><label class="pick">Stat <select class="tsel">{opts}</select></label>'
+             f'<div class="lg"></div><div class="tc"><svg role="img"></svg><div class="ttip" hidden></div></div><script type="application/json">{data}</script></div>'
+             f'<p class="note">Dots are single games; lines are 20-game rolling averages across his teams. Vertical lines mark new seasons.</p>')
+    now = f'Head coach of the <a href="/teams/{me["team"].lower()}/">{E(NAMES[me["team"]])}</a> since {me["since_txt"]}.' if me["team"] else "Not a head coach this season."
+    teams = ", ".join(E(NAMES.get(t, t)) for t in me["teams"])
+    bullets = [now, f'Since 2017-18: {me["rec"]} in {me["gp"]} games ({me["ptspct"]:.3f}'.replace("(0.", "(.") + f' points percentage) with {teams}.',
+               f'His teams have taken {me["share"]:.1f}% of 5v5 expected goals.']
+    body = (f'<p class="crumbs"><a href="/">Expected Gino</a> › <a href="/coaches/">Coaches</a></p><h1>{E(c)}</h1>'
+            f'<ul class="lede">{"".join(f"<li>{b}</li>" for b in bullets)}</ul>'
+            f'<h2>By season</h2><div class="tbl"><table><thead><tr><th>Season</th><th class="l">Team</th><th>GP</th><th>Record</th><th>Pts%</th><th>5v5 xG share</th><th>5v5 xG for / gm</th><th>5v5 xG against / gm</th></tr></thead><tbody>{trs}</tbody></table></div>'
+            f'<p class="note">Ranks are among every coach with 20+ games behind one bench that season (1st = best; for xG against, fewest). Regular season only, from 2017-18.</p>'
+            + trend +
+            f'<h2>Head to head</h2><div class="tbl"><table data-sort><thead><tr><th>Opposing coach</th><th class="sort" aria-sort="descending">Games</th><th class="sort">Record</th><th class="sort">5v5 xG vs expected</th></tr></thead><tbody>{hrows}</tbody></table></div>'
+            f'<p class="note">5v5 xG vs expected: how much of the 5v5 expected goals his team took in those games beyond what the two teams\' season-long 5v5 rates and home ice predicted, in percentage points per game. It cancels out a strong team simply beating a weak one. Click a column to sort.</p>')
+    title = f"{c} coaching record and expected goals since 2017-18 | Expected Gino"
+    desc = f"{c}: record, 5v5 expected goals by season with ranks, game-by-game trends and head-to-head against every coach since 2017-18."
+    return title, desc, body
+
+
+def coaches_index(d, S, NAMES, season):
+    act = sorted([v for v in S.values() if v["team"]], key=lambda v: v["team"])
+    cur = d[d.season == season]
+    def row(v):
+        y = cur[(cur.coach == v["name"]) & (cur.team == v["team"])]
+        sh = 100 * y.xf5.sum() / (y.xf5.sum() + y.xa5.sum()) if len(y) else 50
+        return (f'<tr><td data-v="0" class="l"><a href="/coaches/{v["slug"]}/">{E(v["name"])}</a></td><td data-v="0" class="l"><a href="/teams/{v["team"].lower()}/">{E(NAMES[v["team"]])}</a></td>'
+                f'<td data-v="{-int(v["since"].replace("-", ""))}">{v["since_txt"]}</td><td data-v="{v["gp"]}">{v["gp"]}</td><td data-v="{v["ptspct"]:.4f}">{v["rec"]}</td>'
+                f'<td data-v="{v["share"]:.2f}">{v["share"]:.1f}%</td><td data-v="{sh:.2f}">{sh:.1f}%</td></tr>')
+    past = sorted([v for v in S.values() if not v["team"]], key=lambda v: v["name"].split()[-1])
+    body = (f'<p class="crumbs"><a href="/">Expected Gino</a> › Coaches</p><h1>NHL head coaches</h1>'
+            f'<p class="sub">Every head coach since 2017-18: records, 5v5 expected goals and head-to-head. Click a column to sort.</p>'
+            f'<h2>Behind a bench this season</h2><div class="tbl"><table data-sort><thead><tr><th>Coach</th><th>Team</th><th class="sort">Since</th><th class="sort">GP since 2017-18</th><th class="sort">Record</th><th class="sort">Career 5v5 xG share</th><th class="sort" aria-sort="descending">This season</th></tr></thead><tbody>{"".join(row(v) for v in act)}</tbody></table></div>'
+            f'<h2>Other head coaches since 2017-18</h2><p>' + " · ".join(f'<a href="/coaches/{v["slug"]}/">{E(v["name"])}</a> ({v["rec"]})' for v in past) + '</p>'
+            f'<p class="note">Records and xG are regular season only, from 2017-18. "Since" is the start of his current stint with that team.</p>')
+    return "NHL head coaches: records and expected goals | Expected Gino", "Every NHL head coach since 2017-18: records, 5v5 expected goals by season and head-to-head results.", body
+
+
+def coach_card_data(d, S, games):
+    """For each matchup on the slate: both current head coaches and their head-to-head since 2017-18."""
+    cur_coach = {v["team"]: v["name"] for v in S.values() if v["team"]}
+    out = {}
+    for g in games:
+        a, h = g["a"], g["h"]; ca, ch = cur_coach.get(a), cur_coach.get(h)
+        if not ca or not ch: continue
+        def one(c): v = S[c]; return dict(name=c, slug=v["slug"], since=v["since_txt"], rec=v["rec"], gp=v["gp"], share=round(v["share"], 1))
+        hh = h2h(d, ca, ch)
+        out[f"{a}-{h}"] = dict(a=one(ca), h=one(ch), h2h=None if not hh else dict(n=hh["n"], rec=hh["rec"], vs=round(hh["vs"], 1), share=round(hh["share"], 1), exp=round(hh["exp"], 1),
+                                                                                       games=[{k: (round(v, 1) if isinstance(v, float) else v) for k, v in q.items()} for q in hh["games"][:8]]))
+    return out

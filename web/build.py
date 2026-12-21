@@ -19,6 +19,7 @@ for fn in os.listdir(STATIC):
 # clear old game pages, then rebuild
 shutil.rmtree(os.path.join(SITE, "games"), ignore_errors=True)
 shutil.rmtree(os.path.join(SITE, "teams"), ignore_errors=True)
+shutil.rmtree(os.path.join(SITE, "coaches"), ignore_errors=True)
 page(os.path.join(SITE, "index.html"), "Expected Gino | NHL matchup radars",
      "Expected Gino: every NHL matchup as attack-vs-defense radars, built on our own expected-goals model.")
 page(os.path.join(SITE, "mismatches", "index.html"), "Biggest xG mismatches | Expected Gino",

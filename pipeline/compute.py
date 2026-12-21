@@ -25,6 +25,17 @@ def parse(games):
         pteam = {p: t for p, t, _ in g["roster"]}
         ab = {hid: g["home"], aid: g["away"]}
         hs = as_ = 0; prev = None; prev_t = prev_sit = prev_per = None; acc = {}
+        if any(not p.get("hds") for p in g["plays"] if p["e"] in ("shot-on-goal", "missed-shot", "goal")):
+            # older feeds (2017-18) don't say which end the home team defends: infer it per period from
+            # where the home team's shots land (they shoot at the end it attacks)
+            side = {}
+            for p in g["plays"]:
+                d = p["d"]
+                if p["e"] in ("shot-on-goal", "missed-shot", "goal") and d.get("xCoord") is not None and d.get("eventOwnerTeamId") is not None:
+                    side.setdefault(p["per"], []).append(d["xCoord"] if d["eventOwnerTeamId"] == hid else -d["xCoord"])
+            hds = {per: ("left" if sorted(v)[len(v) // 2] > 0 else "right") for per, v in side.items() if v}
+            for p in g["plays"]:
+                if not p.get("hds") and p["per"] in hds: p["hds"] = hds[p["per"]]
         for p in g["plays"]:
             if p["ptype"] == "SO": break
             d = p["d"]; per = p["per"]; ts = secs(p["t"])
@@ -548,3 +559,48 @@ def box_run(season, games_sched, goalie_rows, skater_rows, out):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     json.dump(dict(season=str(season), games=BOX), open(out, "w"), separators=(",", ":"))
     print(f"  box scores: {len(BOX)} games")
+
+
+def coach_games(season, df, games_sched, coaches):
+    """One row per team-game: the two head coaches, the result, 5v5 and all-situation xG (goalie in net), and the
+    5v5 xG share the two teams were expected to split, from each team's season 5v5 xG for/against per game and the
+    league home edge. vs_exp = actual 5v5 xG share minus expected (points), so a strong team beating a weak one
+    isn't credited to its coach."""
+    fin = {g["id"]: g for g in games_sched if g["state"] in ("OFF", "FINAL") and g.get("as") is not None and g["id"] % 1000000 < 30000}
+    u = df[df.ev.isin(UNB) & (df.opp_g == 1) & df.game.isin(list(fin))]
+    e5 = u[u.ev5]
+    x5 = e5.groupby(["game", "team"]).xg.sum(); xa = u.groupby(["game", "team"]).xg.sum()
+    rows = []
+    for gid, g in fin.items():
+        a, h = g["away"], g["home"]; ca, ch = (coaches.get(str(gid)) or [None, None])
+        rows.append(dict(season=season, game=gid, date=g["date"], a=a, h=h, ca=ca, ch=ch, sa=g["as"], sh=g["hs"], lpt=g.get("lpt") or "REG",
+                         a5=float(x5.get((gid, a), 0)), h5=float(x5.get((gid, h), 0)), ax=float(xa.get((gid, a), 0)), hx=float(xa.get((gid, h), 0))))
+    G = pd.DataFrame(rows)
+    if G.empty: return []
+    # season team 5v5 rates per game and the league home edge
+    f = pd.concat([G[["a", "a5", "h5"]].rename(columns={"a": "t", "a5": "f", "h5": "x"}), G[["h", "h5", "a5"]].rename(columns={"h": "t", "h5": "f", "a5": "x"})])
+    R = f.groupby("t").mean(); hs = G.h5.sum() / (G.h5.sum() + G.a5.sum()); hodds = hs / (1 - hs)
+    out = []
+    for _, r in G.iterrows():
+        o = (R.f[r.h] * R.x[r.a]) / (R.f[r.a] * R.x[r.h]) * hodds; eh = 100 * o / (1 + o)
+        tot = r.a5 + r.h5; ah = 100 * r.h5 / tot if tot > 0 else None
+        for side in ("a", "h"):
+            home = side == "h"; t, o_ = (r.h, r.a) if home else (r.a, r.h)
+            gf, ga = (r.sh, r.sa) if home else (r.sa, r.sh)
+            res = "W" if gf > ga else ("OTL" if r.lpt in ("OT", "SO") else "L")
+            act = (ah if home else (100 - ah)) if ah is not None else None; exp = eh if home else 100 - eh
+            out.append(dict(season=int(r.season), game=int(r.game), date=r.date, team=t, opp=o_, home=int(home),
+                            coach=r.ch if home else r.ca, opp_coach=r.ca if home else r.ch, gf=int(gf), ga=int(ga), res=res, lpt=r.lpt,
+                            xf5=round(r.h5 if home else r.a5, 3), xa5=round(r.a5 if home else r.h5, 3),
+                            xf=round(r.hx if home else r.ax, 3), xa=round(r.ax if home else r.hx, 3),
+                            share5=None if act is None else round(act, 2), exp5=round(exp, 2), vs_exp=None if act is None else round(act - exp, 2)))
+    return out
+
+
+def coach_run(season, games_sched, coaches, hist_csv, out_csv):
+    df, _, _ = parse(load_games(season)); df = add_xg(df)
+    cur = pd.DataFrame(coach_games(season, df, games_sched, coaches))
+    hist = pd.read_csv(hist_csv) if os.path.exists(hist_csv) else pd.DataFrame()
+    allg = pd.concat([hist[hist.season != season] if len(hist) else hist, cur], ignore_index=True)
+    allg.to_csv(out_csv, index=False)
+    print(f"  coach table: {len(cur)} team-games this season, {len(allg)} in all")

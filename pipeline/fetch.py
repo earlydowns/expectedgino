@@ -1,6 +1,6 @@
 """Pull the season schedule and play-by-play for every finished game.
 Past schedule weeks and finished games are cached forever under cache/."""
-import datetime as dt, os
+import datetime as dt, json, os
 from nhl_api import cached, CACHE, WEB, STATS, CALLS, log_calls, _read, _write, _http_json
 
 FINAL = {"OFF", "FINAL"}
@@ -112,3 +112,23 @@ def odds(season):
             if fn.endswith(".json"):
                 o = _read(os.path.join(folder, fn)); out[o["id"]] = o
     return out
+
+
+def coaches(season, games):
+    """Head coach of each side for every finished game: {game id: [away coach, home coach]}, kept in
+    cache/coaches/<season>.json and filled in as games finish (one call per game, once)."""
+    path = os.path.join(CACHE, "coaches", f"{season}.json")
+    C = json.load(open(path)) if os.path.exists(path) else {}
+    n = 0
+    for g in games:
+        if g["state"] not in FINAL or str(g["id"]) in C: continue
+        try:
+            gi = _http_json(f"{WEB}/gamecenter/{g['id']}/right-rail").get("gameInfo", {})
+        except Exception as e:
+            print(f"  coach lookup failed for {g['id']}: {e}"); continue
+        C[str(g["id"])] = [(gi.get("awayTeam", {}).get("headCoach") or {}).get("default"), (gi.get("homeTeam", {}).get("headCoach") or {}).get("default")]
+        n += 1
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    json.dump(C, open(path, "w"), separators=(",", ":"))
+    print(f"  coaches: {n} new games")
+    return C
